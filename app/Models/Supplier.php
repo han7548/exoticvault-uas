@@ -19,4 +19,9 @@ class Supplier extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function restocks(): HasMany
+    {
+        return $this->hasMany(Restock::class);
+    }
 }
