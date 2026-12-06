@@ -12,35 +12,57 @@ class DeliveryController extends Controller
 {
     public function index()
     {
-        $deliveries = Shipment::with(['assignedBy'])
-            ->where('courier_id', auth()->id())
-            ->latest()
-            ->paginate(10);
+    $deliveries = Shipment::where('courier_id', auth()->id())
+        ->latest()
+        ->paginate(10);
 
-        return view('courier.deliveries.index', compact('deliveries'));
-    }
+    return view('courier.deliveries.index', compact('deliveries'));
+}
 
     public function show(Shipment $shipment)
     {
-        abort_if((int) $shipment->courier_id !== (int) auth()->id(), 403, 'Anda tidak berhak mengakses tugas pengiriman kurir lain.');
+        abort_if(
+            (int) $shipment->courier_id !== (int) auth()->id(),
+            403,
+            'Anda tidak berhak mengakses tugas pengiriman milik kurir lain.'
+        );
 
         return view('courier.deliveries.show', compact('shipment'));
     }
 
     public function updateStatus(Request $request, Shipment $shipment)
     {
-        abort_if((int) $shipment->courier_id !== (int) auth()->id(), 403, 'Anda tidak berhak memperbarui pengiriman kurir lain.');
+        abort_if(
+            (int) $shipment->courier_id !== (int) auth()->id(),
+            403,
+            'Anda tidak berhak mengubah status pengiriman milik kurir lain.'
+        );
 
         $validated = $request->validate([
-            'delivery_status' => ['required', 'in:picked_up,in_transit,delivered,delivery_failed'],
-            'recipient_received_by' => ['nullable', 'string', 'max:150'],
-            'delivery_proof' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ], [
-            'delivery_status.required' => 'Status pengiriman wajib dipilih.',
-            'delivery_status.in' => 'Status pengiriman tidak valid.',
-            'delivery_proof.image' => 'Bukti pengiriman harus berupa file gambar.',
-            'delivery_proof.max' => 'Ukuran bukti pengiriman maksimal 2 MB.',
+            'delivery_status' => ['required', 'in:picked_up,in_transit,delivered'],
+            'recipient_received_by' => ['nullable', 'string', 'max:255'],
+            'delivery_proof' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
+
+        $allowedNext = [
+            'assigned' => ['picked_up'],
+            'picked_up' => ['in_transit'],
+            'in_transit' => ['delivered'],
+            'delivered' => [],
+        ];
+
+        $nextStatuses = $allowedNext[$shipment->delivery_status] ?? [];
+        if (!in_array($validated['delivery_status'], $nextStatuses, true)) {
+            return back()->withErrors([
+                'delivery_status' => "Perubahan status dari {$shipment->delivery_status} ke {$validated['delivery_status']} tidak valid.",
+            ]);
+        }
+
+        if ($validated['delivery_status'] === 'delivered' && empty($validated['recipient_received_by'])) {
+            return back()
+                ->withInput()
+                ->withErrors(['recipient_received_by' => 'Nama penerima wajib diisi saat status delivered.']);
+        }
 
         $proofPath = $shipment->delivery_proof_path;
         if ($request->hasFile('delivery_proof')) {
@@ -57,18 +79,17 @@ class DeliveryController extends Controller
                 'delivered_at' => $isDelivered ? now() : $shipment->delivered_at,
             ]);
 
-            if ($isDelivered && Schema::hasTable('orders')) {
+            if ($isDelivered
+                && Schema::hasTable('orders')
+                && Schema::hasColumn('orders', 'status')) {
                 DB::table('orders')
                     ->where('id', $shipment->order_id)
-                    ->update([
-                        'status' => 'completed',
-                        'updated_at' => now(),
-                    ]);
+                    ->update(['status' => 'completed']);
             }
         });
 
         return redirect()
-            ->route('courier.deliveries.index')
-            ->with('success', 'Status pengiriman berhasil diperbarui.');
+            ->route('courier.deliveries.show', $shipment)
+            ->with('success', "Status pengiriman berhasil diubah menjadi {$validated['delivery_status']}.");
     }
 }

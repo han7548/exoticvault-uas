@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ShipmentController;
 use App\Http\Controllers\Admin\WarrantyClaimController as AdminWarrantyClaimController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\ReportController;
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     // Member 1: M1 Products
@@ -18,4 +19,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/warranty-claims', [AdminWarrantyClaimController::class, 'index'])->name('warranty-claims.index');
     Route::get('/warranty-claims/{warrantyClaim}', [AdminWarrantyClaimController::class, 'show'])->name('warranty-claims.show');
     Route::patch('/warranty-claims/{warrantyClaim}/resolve', [AdminWarrantyClaimController::class, 'resolve'])->name('warranty-claims.resolve');
+
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 });

@@ -6,19 +6,16 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('shipments', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('order_id')->index();
-            $table->foreignId('assigned_by')->constrained('users')->restrictOnDelete();
+            $table->foreignId('assigned_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('courier_id')->constrained('users')->restrictOnDelete();
-            $table->string('vehicle_type', 50); // motor_box, mobil_ac
+            $table->string('vehicle_type', 100);
             $table->text('handling_notes')->nullable();
-            $table->string('delivery_status', 30)->default('assigned'); // assigned, picked_up, in_transit, delivered, delivery_failed
+            $table->string('delivery_status', 30)->default('assigned'); // assigned, picked_up, in_transit, delivered
             $table->string('recipient_received_by')->nullable();
             $table->string('delivery_proof_path')->nullable();
             $table->timestamp('delivered_at')->nullable();
@@ -33,9 +30,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('shipments');

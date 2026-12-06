@@ -13,7 +13,7 @@ class ShipmentController extends Controller
 {
     public function index()
     {
-        $shipments = Shipment::with(['courier', 'assignedBy'])
+        $shipments = Shipment::with(['courier', 'assigner'])
             ->latest()
             ->paginate(10);
 
@@ -22,17 +22,12 @@ class ShipmentController extends Controller
 
     public function create()
     {
-        $couriers = User::whereHas('role', function ($query) {
-            $query->where('name', 'courier');
-        })->orderBy('name')->get();
-
-        // Fallback jika relasi role pada User bernama roles (many-to-many) atau berbeda
-        if ($couriers->isEmpty()) {
-            $couriers = User::orderBy('name')->get();
-        }
+        $couriers = User::whereHas('role', fn ($q) => $q->where('name', 'courier'))
+            ->orderBy('name')
+            ->get();
 
         $approvedOrders = collect();
-        if (Schema::hasTable('orders')) {
+        if (Schema::hasTable('orders') && Schema::hasColumn('orders', 'status')) {
             $approvedOrders = DB::table('orders')
                 ->where('status', 'approved')
                 ->orderByDesc('id')
@@ -44,18 +39,26 @@ class ShipmentController extends Controller
 
     public function store(Request $request)
     {
+        $orderRules = ['required', 'integer', 'min:1'];
+        if (Schema::hasTable('orders') && Schema::hasColumn('orders', 'status')) {
+            $orderRules[] = 'exists:orders,id';
+        }
+
         $validated = $request->validate([
-            'order_id' => ['required', 'integer', 'min:1'],
+            'order_id' => $orderRules,
             'courier_id' => ['required', 'integer', 'exists:users,id'],
-            'vehicle_type' => ['required', 'in:motor_box,mobil_ac'],
-            'handling_notes' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'order_id.required' => 'ID pesanan wajib diisi.',
-            'courier_id.required' => 'Kurir wajib dipilih.',
-            'courier_id.exists' => 'Akun kurir tidak ditemukan.',
-            'vehicle_type.required' => 'Jenis kendaraan/penanganan wajib dipilih.',
-            'vehicle_type.in' => 'Jenis kendaraan harus berupa motor_box atau mobil_ac.',
+            'vehicle_type' => ['required', 'string', 'max:100'],
+            'handling_notes' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        if (Schema::hasTable('orders') && Schema::hasColumn('orders', 'status')) {
+            $order = DB::table('orders')->where('id', $validated['order_id'])->first();
+            if ($order && $order->status !== 'approved') {
+                return back()
+                    ->withInput()
+                    ->withErrors(['order_id' => 'Hanya pesanan berstatus approved yang dapat dijadwalkan pengirimannya.']);
+            }
+        }
 
         DB::transaction(function () use ($validated) {
             Shipment::create([
@@ -66,25 +69,18 @@ class ShipmentController extends Controller
                 'handling_notes' => $validated['handling_notes'] ?? null,
                 'delivery_status' => 'assigned',
             ]);
-
-            if (Schema::hasTable('orders')) {
-                DB::table('orders')
-                    ->where('id', $validated['order_id'])
-                    ->update([
-                        'status' => 'shipped',
-                        'updated_at' => now(),
-                    ]);
-            }
         });
 
         return redirect()
             ->route('admin.shipments.index')
-            ->with('success', 'Pengiriman berhasil dijadwalkan dan ditugaskan ke kurir.');
+            ->with('success', 'Jadwal pengiriman (assigned) berhasil dibuat.');
     }
 
     public function edit(Shipment $shipment)
     {
-        $couriers = User::orderBy('name')->get();
+        $couriers = User::whereHas('role', fn ($q) => $q->where('name', 'courier'))
+            ->orderBy('name')
+            ->get();
 
         return view('admin.shipments.edit', compact('shipment', 'couriers'));
     }
@@ -93,29 +89,32 @@ class ShipmentController extends Controller
     {
         $validated = $request->validate([
             'courier_id' => ['required', 'integer', 'exists:users,id'],
-            'vehicle_type' => ['required', 'in:motor_box,mobil_ac'],
-            'handling_notes' => ['nullable', 'string', 'max:1000'],
-            'delivery_status' => ['required', 'in:assigned,picked_up,in_transit,delivered,delivery_failed'],
+            'vehicle_type' => ['required', 'string', 'max:100'],
+            'handling_notes' => ['nullable', 'string', 'max:2000'],
+            'delivery_status' => ['required', 'in:assigned,picked_up,in_transit,delivered'],
+            'recipient_received_by' => ['nullable', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use ($validated, $shipment) {
-            $isDelivered = $validated['delivery_status'] === 'delivered';
+            $deliveredAt = $validated['delivery_status'] === 'delivered'
+                ? ($shipment->delivered_at ?? now())
+                : null;
 
             $shipment->update([
                 'courier_id' => $validated['courier_id'],
                 'vehicle_type' => $validated['vehicle_type'],
                 'handling_notes' => $validated['handling_notes'] ?? null,
                 'delivery_status' => $validated['delivery_status'],
-                'delivered_at' => $isDelivered ? ($shipment->delivered_at ?? now()) : $shipment->delivered_at,
+                'recipient_received_by' => $validated['recipient_received_by'] ?? $shipment->recipient_received_by,
+                'delivered_at' => $deliveredAt,
             ]);
 
-            if ($isDelivered && Schema::hasTable('orders')) {
+            if ($validated['delivery_status'] === 'delivered'
+                && Schema::hasTable('orders')
+                && Schema::hasColumn('orders', 'status')) {
                 DB::table('orders')
                     ->where('id', $shipment->order_id)
-                    ->update([
-                        'status' => 'completed',
-                        'updated_at' => now(),
-                    ]);
+                    ->update(['status' => 'completed']);
             }
         });
 

@@ -29,7 +29,7 @@ class Shipment extends Model
         ];
     }
 
-    public function assignedBy(): BelongsTo
+    public function assigner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_by');
     }
@@ -38,10 +38,4 @@ class Shipment extends Model
     {
         return $this->belongsTo(User::class, 'courier_id');
     }
-
-    // Aktifkan / sesuaikan jika model Order sudah tersedia di proyek
-    // public function order(): BelongsTo
-    // {
-    //     return $this->belongsTo(Order::class, 'order_id');
-    // }
 }
