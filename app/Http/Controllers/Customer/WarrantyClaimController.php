@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\WarrantyClaim;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class WarrantyClaimController extends Controller
 {
     public function index()
     {
-        $claims = WarrantyClaim::with(['resolver'])
-            ->where('customer_id', auth()->id())
+        $claims = WarrantyClaim::with(['reviewer'])
+            ->where('user_id', auth()->id())
             ->latest()
             ->paginate(10);
 
@@ -21,44 +22,90 @@ class WarrantyClaimController extends Controller
 
     public function create()
     {
-        return view('customer.warranty-claims.create');
+        $completedOrderItems = collect();
+
+        if (Schema::hasTable('order_items') && Schema::hasTable('orders')) {
+            $query = DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->where('orders.user_id', auth()->id());
+
+            if (Schema::hasColumn('orders', 'status')) {
+                $query->where('orders.status', 'completed');
+            }
+
+            if (Schema::hasTable('products')) {
+                $query->leftJoin('products', 'products.id', '=', 'order_items.product_id')
+                    ->select(
+                        'order_items.id',
+                        'order_items.order_id',
+                        'products.name as product_name'
+                    );
+            } else {
+                $query->select('order_items.id', 'order_items.order_id');
+            }
+
+            $completedOrderItems = $query->orderByDesc('order_items.id')->get();
+        }
+
+        return view('customer.warranty-claims.create', compact('completedOrderItems'));
     }
 
     public function store(Request $request)
     {
+        $itemRules = ['required', 'integer', 'min:1'];
+        if (Schema::hasTable('order_items')) {
+            $itemRules[] = 'exists:order_items,id';
+        }
+
         $validated = $request->validate([
-            'order_id' => ['required', 'integer', 'min:1'],
-            'reason' => ['required', 'string', 'min:10', 'max:2000'],
-            'evidence' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,mp4,mov', 'max:10240'],
-        ], [
-            'order_id.required' => 'ID pesanan wajib diisi.',
-            'reason.required' => 'Alasan / kronologi klaim DOA wajib diisi.',
-            'reason.min' => 'Alasan klaim minimal 10 karakter.',
-            'evidence.required' => 'Bukti foto atau video wajib diunggah.',
-            'evidence.mimes' => 'Format bukti harus JPG, JPEG, PNG, WEBP, MP4, atau MOV.',
-            'evidence.max' => 'Ukuran file bukti maksimal 10 MB.',
+            'order_item_id' => $itemRules,
+            'issue_type' => ['required', 'string', 'max:100'],
+            'description' => ['required', 'string', 'min:10', 'max:2000'],
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,mp4,mov', 'max:10240'],
         ]);
 
-        $evidencePath = $request->file('evidence')->store('warranty-evidences', 'public');
+        if (Schema::hasTable('order_items') && Schema::hasTable('orders')) {
+            $query = DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->where('order_items.id', $validated['order_item_id'])
+                ->where('orders.user_id', auth()->id());
 
-        DB::transaction(function () use ($validated, $evidencePath) {
+            if (Schema::hasColumn('orders', 'status')) {
+                $query->where('orders.status', 'completed');
+            }
+
+            if (!$query->exists()) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['order_item_id' => 'Klaim hanya dapat diajukan untuk item pesanan milik sendiri yang sudah berstatus completed.']);
+            }
+        }
+
+        $proofPath = $request->file('proof')->store('warranty-evidences', 'public');
+
+        DB::transaction(function () use ($validated, $proofPath) {
             WarrantyClaim::create([
-                'order_id' => $validated['order_id'],
-                'customer_id' => auth()->id(),
-                'reason' => $validated['reason'],
-                'evidence_path' => $evidencePath,
-                'status' => 'pending',
+                'order_item_id' => $validated['order_item_id'],
+                'user_id' => auth()->id(),
+                'issue_type' => $validated['issue_type'],
+                'proof_path' => $proofPath,
+                'description' => $validated['description'],
+                'claim_status' => 'pending',
             ]);
         });
 
         return redirect()
             ->route('customer.warranty-claims.index')
-            ->with('success', 'Pengajuan klaim garansi DOA berhasil dikirim dan menunggu tinjauan admin.');
+            ->with('success', 'Pengajuan klaim garansi DOA berhasil dikirim.');
     }
 
     public function show(WarrantyClaim $warrantyClaim)
     {
-        abort_if((int) $warrantyClaim->customer_id !== (int) auth()->id(), 403, 'Anda tidak berhak melihat klaim garansi milik pengguna lain.');
+        abort_if(
+            (int) $warrantyClaim->user_id !== (int) auth()->id(),
+            403,
+            'Anda tidak berhak melihat klaim garansi milik pengguna lain.'
+        );
 
         return view('customer.warranty-claims.show', compact('warrantyClaim'));
     }

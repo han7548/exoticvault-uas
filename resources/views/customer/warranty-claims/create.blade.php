@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Ajukan Klaim Garansi DOA
+            Ajukan Klaim Garansi DOA / Kerusakan
         </h2>
     </x-slot>
 
@@ -25,27 +25,52 @@
                     @csrf
 
                     <div>
-                        <label for="order_id" class="block text-sm font-medium text-gray-700">
-                            ID Pesanan (`order_id`)
+                        <label for="order_item_id" class="block text-sm font-medium text-gray-700">
+                            Item Pesanan (`order_item_id`)
                         </label>
-                        <input type="number" name="order_id" id="order_id" value="{{ old('order_id', 1) }}" required min="1"
-                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        @if (isset($completedOrderItems) && $completedOrderItems->isNotEmpty())
+                            <select name="order_item_id" id="order_item_id" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                                @foreach ($completedOrderItems as $item)
+                                    <option value="{{ $item->id }}" @selected(old('order_item_id') == $item->id)>
+                                        Item #{{ $item->id }} — Order #{{ $item->order_id }}{{ isset($item->product_name) ? ' (' . $item->product_name . ')' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        @else
+                            <input type="number" name="order_item_id" id="order_item_id"
+                                   value="{{ old('order_item_id', 1) }}" required min="1"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        @endif
                     </div>
 
                     <div>
-                        <label for="reason" class="block text-sm font-medium text-gray-700">
-                            Kronologi / Alasan Klaim DOA
+                        <label for="issue_type" class="block text-sm font-medium text-gray-700">
+                            Jenis Masalah (`issue_type`)
                         </label>
-                        <textarea name="reason" id="reason" rows="4" required
+                        <select name="issue_type" id="issue_type" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            <option value="doa" @selected(old('issue_type') === 'doa')>DOA (Dead on Arrival)</option>
+                            <option value="injury" @selected(old('issue_type') === 'injury')>Satwa Luka / Sakit</option>
+                            <option value="damaged_item" @selected(old('issue_type') === 'damaged_item')>Barang / Perlengkapan Rusak</option>
+                            <option value="wrong_item" @selected(old('issue_type') === 'wrong_item')>Item Tidak Sesuai Pesanan</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700">
+                            Deskripsi / Kronologi Klaim (`description`)
+                        </label>
+                        <textarea name="description" id="description" rows="4" required
                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                                  placeholder="Jelaskan kondisi saat paket dibuka / diterima (minimal 10 karakter)">{{ old('reason') }}</textarea>
+                                  placeholder="Jelaskan kondisi saat paket diterima / dibuka (minimal 10 karakter)">{{ old('description') }}</textarea>
                     </div>
 
                     <div>
-                        <label for="evidence" class="block text-sm font-medium text-gray-700">
-                            Bukti Foto / Video (JPG, PNG, WEBP, MP4, MOV — maks 10 MB)
+                        <label for="proof" class="block text-sm font-medium text-gray-700">
+                            Bukti Foto / Video (`proof` — JPG, PNG, WEBP, MP4, MOV, maks 10 MB)
                         </label>
-                        <input type="file" name="evidence" id="evidence" required
+                        <input type="file" name="proof" id="proof" required
                                accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,image/*,video/*"
                                class="mt-1 block w-full text-sm text-gray-700">
                     </div>

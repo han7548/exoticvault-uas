@@ -11,13 +11,14 @@ class WarrantyClaim extends Model
     use HasFactory;
 
     protected $fillable = [
-        'order_id',
-        'customer_id',
-        'reason',
-        'evidence_path',
-        'status',
-        'resolution_notes',
-        'resolved_by',
+        'order_item_id',
+        'user_id',
+        'issue_type',
+        'proof_path',
+        'description',
+        'claim_status',
+        'reviewed_by',
+        'admin_response',
         'resolved_at',
     ];
 
@@ -28,13 +29,13 @@ class WarrantyClaim extends Model
         ];
     }
 
-    public function customer(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'customer_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function resolver(): BelongsTo
+    public function reviewer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'resolved_by');
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

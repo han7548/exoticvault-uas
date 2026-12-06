@@ -1,29 +1,30 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Resolusi Klaim Garansi #{{ $warrantyClaim->id }}
+            Review Klaim Garansi #{{ $warrantyClaim->id }}
         </h2>
     </x-slot>
 
     <div class="py-8">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8 space-y-6">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 space-y-2 text-sm">
-                <p><strong>Customer:</strong> {{ $warrantyClaim->customer?->name ?? '-' }} ({{ $warrantyClaim->customer?->email ?? '-' }})</p>
-                <p><strong>Order ID:</strong> #{{ $warrantyClaim->order_id }}</p>
-                <p><strong>Status Saat Ini:</strong> {{ $warrantyClaim->status }}</p>
-                <p><strong>Alasan Klaim:</strong> {{ $warrantyClaim->reason }}</p>
-                @if ($warrantyClaim->resolver)
-                    <p><strong>Diproses Oleh:</strong> {{ $warrantyClaim->resolver->name }}</p>
+                <p><strong>Customer:</strong> {{ $warrantyClaim->user?->name ?? '-' }} ({{ $warrantyClaim->user?->email ?? '-' }})</p>
+                <p><strong>Order Item ID:</strong> #{{ $warrantyClaim->order_item_id }}</p>
+                <p><strong>Jenis Masalah:</strong> {{ $warrantyClaim->issue_type }}</p>
+                <p><strong>Status Klaim Saat Ini:</strong> {{ $warrantyClaim->claim_status }}</p>
+                <p><strong>Deskripsi:</strong> {{ $warrantyClaim->description }}</p>
+                @if ($warrantyClaim->reviewer)
+                    <p><strong>Direview Oleh:</strong> {{ $warrantyClaim->reviewer->name }}</p>
                 @endif
 
                 <div class="pt-2">
                     <p class="font-semibold mb-1">Bukti Lampiran:</p>
-                    @if (\Illuminate\Support\Str::endsWith(strtolower($warrantyClaim->evidence_path), ['.mp4', '.mov']))
+                    @if (\Illuminate\Support\Str::endsWith(strtolower($warrantyClaim->proof_path), ['.mp4', '.mov']))
                         <video controls class="max-h-72 rounded border">
-                            <source src="{{ asset('storage/' . $warrantyClaim->evidence_path) }}">
+                            <source src="{{ asset('storage/' . $warrantyClaim->proof_path) }}">
                         </video>
                     @else
-                        <img src="{{ asset('storage/' . $warrantyClaim->evidence_path) }}"
+                        <img src="{{ asset('storage/' . $warrantyClaim->proof_path) }}"
                              alt="Bukti Klaim Garansi"
                              class="max-h-72 rounded border">
                     @endif
@@ -48,23 +49,24 @@
                     @method('PATCH')
 
                     <div>
-                        <label for="status" class="block text-sm font-medium text-gray-700">
-                            Keputusan Klaim
+                        <label for="claim_status" class="block text-sm font-medium text-gray-700">
+                            Keputusan Klaim (`claim_status`)
                         </label>
-                        <select name="status" id="status" required
+                        <select name="claim_status" id="claim_status" required
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-                            <option value="approved" @selected(old('status', $warrantyClaim->status) === 'approved')>approved</option>
-                            <option value="rejected" @selected(old('status', $warrantyClaim->status) === 'rejected')>rejected</option>
+                            <option value="approved_refund" @selected(old('claim_status', $warrantyClaim->claim_status) === 'approved_refund')>approved_refund</option>
+                            <option value="replacement_sent" @selected(old('claim_status', $warrantyClaim->claim_status) === 'replacement_sent')>replacement_sent</option>
+                            <option value="rejected" @selected(old('claim_status', $warrantyClaim->claim_status) === 'rejected')>rejected</option>
                         </select>
                     </div>
 
                     <div>
-                        <label for="resolution_notes" class="block text-sm font-medium text-gray-700">
-                            Catatan Resolusi Admin
+                        <label for="admin_response" class="block text-sm font-medium text-gray-700">
+                            Respons / Catatan Admin (`admin_response`)
                         </label>
-                        <textarea name="resolution_notes" id="resolution_notes" rows="3" required
+                        <textarea name="admin_response" id="admin_response" rows="3" required
                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                                  placeholder="Tulis alasan persetujuan atau penolakan klaim">{{ old('resolution_notes', $warrantyClaim->resolution_notes) }}</textarea>
+                                  placeholder="Tulis alasan keputusan klaim">{{ old('admin_response', $warrantyClaim->admin_response) }}</textarea>
                     </div>
 
                     <div class="flex items-center justify-end gap-3 pt-2">

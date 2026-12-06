@@ -20,9 +20,10 @@
                             <tr>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Klaim ID</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Customer</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600">Order ID</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600">Alasan</th>
-                                <th class="px-4 py-3 text-left font-medium text-gray-600">Status</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Order Item ID</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Jenis Masalah</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Deskripsi</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-600">Status Klaim</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Aksi</th>
                             </tr>
                         </thead>
@@ -30,24 +31,25 @@
                             @forelse ($claims as $claim)
                                 <tr>
                                     <td class="px-4 py-3 font-medium">#{{ $claim->id }}</td>
-                                    <td class="px-4 py-3">{{ $claim->customer?->name ?? '-' }}</td>
-                                    <td class="px-4 py-3">#{{ $claim->order_id }}</td>
-                                    <td class="px-4 py-3">{{ \Illuminate\Support\Str::limit($claim->reason, 60) }}</td>
+                                    <td class="px-4 py-3">{{ $claim->user?->name ?? '-' }}</td>
+                                    <td class="px-4 py-3">#{{ $claim->order_item_id }}</td>
+                                    <td class="px-4 py-3">{{ $claim->issue_type }}</td>
+                                    <td class="px-4 py-3">{{ \Illuminate\Support\Str::limit($claim->description, 60) }}</td>
                                     <td class="px-4 py-3">
                                         <span class="px-2 py-1 text-xs rounded bg-purple-100 text-purple-800">
-                                            {{ $claim->status }}
+                                            {{ $claim->claim_status }}
                                         </span>
                                     </td>
                                     <td class="px-4 py-3">
                                         <a href="{{ route('admin.warranty-claims.show', $claim) }}"
                                            class="text-indigo-600 hover:underline">
-                                            Tinjau / Resolve
+                                            Review / Keputusan
                                         </a>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-4 py-6 text-center text-gray-500">
+                                    <td colspan="7" class="px-4 py-6 text-center text-gray-500">
                                         Belum ada klaim garansi masuk.
                                     </td>
                                 </tr>
