@@ -24,7 +24,6 @@ Hak akses tiap peran dijaga di sisi server, jadi bukan cuma menu yang disembunyi
 9. [Instalasi dengan Docker](#9-instalasi-dengan-docker)
 10. [Instalasi Tanpa Docker](#10-instalasi-tanpa-docker)
 11. [Akun Seeder](#11-akun-seeder)
-12. [Pengujian](#12-pengujian)
 
 ## 1. Apa Itu ExoticVault
 
@@ -138,8 +137,7 @@ Database menolak lewat foreign key, lalu aplikasi nampilin pesan error yang jela
 > Catatan: `orders`, `order_items`, `order_approvals`, `shipments`, dan `warranty_claims` di ERD masih rancangan
 > Migrasinya baru ada buat `roles`, `users`, `categories`, `suppliers`, `products`, dan `restocks`
 
-Sumber diagram ada di `docs/erd-exoticvault.dot` (Graphviz)
-Hasil render tersedia sebagai `docs/erd-exoticvault.png` dan `docs/erd-exoticvault.svg`
+Diagram tersedia dalam bentuk gambar di `docs/erd-exoticvault.png`
 
 ## 8. Pembagian Tugas (Lampiran B)
 
@@ -223,18 +221,3 @@ Semua akun pakai password `password`
 | Admin | `admin@exoticvault.test` | `password` |
 | Customer | `customer@exoticvault.test` | `password` |
 | Courier | `kurir@exoticvault.test` | `password` |
-
-## 12. Pengujian
-
-```bash
-# Semua test
-php artisan test --compact
-
-# Test RBAC, CRUD supplier, dan restock
-php artisan test --compact tests/Feature/RoleAccessTest.php
-php artisan test --compact tests/Feature/SupplierCrudTest.php
-php artisan test --compact tests/Feature/RestockManagementTest.php
-```
-
-Test Role 3 mencakup hak akses antar role, validasi CRUD supplier, dan perubahan stok saat restock
-Totalnya 41 test dengan 144 assertion
