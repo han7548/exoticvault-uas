@@ -36,7 +36,7 @@
                                             data-supplier="{{ $product->supplier_id }}"
                                             data-stock="{{ $product->stock }}"
                                             @selected(old('product_id') == $product->id)>
-                                        {{ $product->name }} &mdash; {{ $product->supplier->name }} (stok: {{ $product->stock }})
+                                        {{ $product->name }} ({{ $product->supplier->name }}, stok: {{ $product->stock }})
                                     </option>
                                 @endforeach
                             </select>
