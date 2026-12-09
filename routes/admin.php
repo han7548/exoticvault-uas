@@ -18,6 +18,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // Member 2: M2 Categories, T2 Order Approvals
     Route::resource('categories', CategoryController::class)->except(['show']);
+    Route::patch('orders/{order}/approve', [AdminOrderController::class, 'approve'])->name('orders.approve');
+    Route::patch('orders/{order}/reject', [AdminOrderController::class, 'reject'])->name('orders.reject');
     // Member 3: M3 Suppliers, T3 Restocks
     Route::resource('suppliers', SupplierController::class);
     Route::resource('restocks', RestockController::class)->only(['index', 'create', 'store', 'show']);
