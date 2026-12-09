@@ -18,18 +18,20 @@
                 @endif
 
                 <div class="pt-2">
-                    <p class="font-semibold mb-1">Bukti Lampiran:</p>
+                    <p class="font-semibold mb-2">Bukti Lampiran:</p>
                     @if (\Illuminate\Support\Str::endsWith(strtolower($warrantyClaim->proof_path), ['.mp4', '.mov']))
-                        <video controls class="max-h-72 rounded border">
+                        <video controls class="w-full max-w-sm max-h-48 rounded-md border bg-black">
                             <source src="{{ asset('storage/' . $warrantyClaim->proof_path) }}">
                         </video>
                     @else
-                        <img src="{{ asset('storage/' . $warrantyClaim->proof_path) }}"
-                             alt="Bukti Klaim Garansi"
-                             class="max-h-72 rounded border">
+                        <a href="{{ asset('storage/' . $warrantyClaim->proof_path) }}" target="_blank" rel="noopener noreferrer" class="inline-block">
+                            <img src="{{ asset('storage/' . $warrantyClaim->proof_path) }}"
+                                alt="Bukti Klaim Garansi"
+                                class="w-full max-w-xs max-h-48 object-cover rounded-md border hover:opacity-90 transition">
+                        </a>
+                        <p class="text-xs text-gray-500 mt-1">Klik gambar untuk melihat ukuran penuh di tab baru.</p>
                     @endif
                 </div>
-            </div>
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                 @if ($errors->any())

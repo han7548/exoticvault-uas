@@ -18,9 +18,16 @@
                 @if ($shipment->delivery_proof_path)
                     <div class="pt-2">
                         <p class="font-semibold mb-1">Bukti Pengiriman:</p>
-                        <img src="{{ asset('storage/' . $shipment->delivery_proof_path) }}"
-                             alt="Bukti Pengiriman"
-                             class="max-h-64 rounded border">
+                        <a href="{{ asset('storage/' . $shipment->delivery_proof_path) }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="inline-block">
+                            <img src="{{ asset('storage/' . $shipment->delivery_proof_path) }}"
+                                 alt="Bukti Pengiriman"
+                                 style="max-width: 240px; max-height: 160px; object-fit: cover;"
+                                 class="rounded border hover:opacity-90 transition">
+                        </a>
+                        <p class="text-xs text-gray-500 mt-1">Klik gambar untuk melihat ukuran penuh di tab baru.</p>
                     </div>
                 @endif
             </div>
