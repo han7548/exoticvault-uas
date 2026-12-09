@@ -1,0 +1,269 @@
+digraph ExoticVaultERD {
+  graph [
+    rankdir=TB
+    newrank=true
+    bgcolor="white"
+    pad="0.5"
+    nodesep="0.5"
+    ranksep="0.85"
+    splines=spline
+    fontname="DejaVu Sans"
+    fontsize=12
+    compound=true
+  ];
+
+  node [
+    shape=plain
+    fontname="DejaVu Sans"
+    fontsize=10
+  ];
+
+  edge [
+    color="#94a3b8"
+    penwidth=1.1
+    arrowsize=0.8
+    arrowhead=crow
+    fontname="DejaVu Sans"
+    fontsize=9
+    fontcolor="#475569"
+  ];
+
+  /* ============================================================
+     1. AUTENTIKASI & PERAN
+     ============================================================ */
+  subgraph cluster_auth {
+    label=<<B>Autentikasi &amp; Peran</B>>
+    labeljust="l"
+    fontsize=14
+    fontcolor="#312e81"
+    style="rounded,filled"
+    fillcolor="#f5f7ff"
+    color="#c7d2fe"
+    penwidth=1.4
+
+    roles [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#4338ca" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>roles</B></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">name</TD><TD ALIGN="LEFT">varchar <B>UK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">label</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    users [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#4338ca" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>users</B></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">role_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">name</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">email</TD><TD ALIGN="LEFT">varchar <B>UK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">password</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+  }
+
+  /* ============================================================
+     2. DATA MASTER (M1 - M3)
+     ============================================================ */
+  subgraph cluster_master {
+    label=<<B>Data Master (M1 &#8211; M3)</B>>
+    labeljust="l"
+    fontsize=14
+    fontcolor="#064e3b"
+    style="rounded,filled"
+    fillcolor="#f3fdf8"
+    color="#a7f3d0"
+    penwidth=1.4
+
+    categories [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#047857" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>categories</B> <FONT POINT-SIZE="9">(M2)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">name</TD><TD ALIGN="LEFT">varchar <B>UK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">slug</TD><TD ALIGN="LEFT">varchar <B>UK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">requires_special_shipping</TD><TD ALIGN="LEFT">boolean</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    suppliers [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#047857" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>suppliers</B> <FONT POINT-SIZE="9">(M3)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">name</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">contact_person</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">phone</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">city</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">specialty</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    products [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#047857" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>products</B> <FONT POINT-SIZE="9">(M1)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">category_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">supplier_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">sku</TD><TD ALIGN="LEFT">varchar <B>UK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">name</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">species_morph</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">price</TD><TD ALIGN="LEFT">decimal</TD></TR>
+        <TR><TD ALIGN="LEFT">stock</TD><TD ALIGN="LEFT">integer</TD></TR>
+        <TR><TD ALIGN="LEFT">is_live_animal</TD><TD ALIGN="LEFT">boolean</TD></TR>
+        <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT">enum</TD></TR>
+        <TR><TD ALIGN="LEFT">image_path</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">description</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+  }
+
+  /* ============================================================
+     3. TRANSAKSI (T1 - T5)
+     ============================================================ */
+  subgraph cluster_tx {
+    label=<<B>Transaksi (T1 &#8211; T5)</B>>
+    labeljust="l"
+    fontsize=14
+    fontcolor="#78350f"
+    style="rounded,filled"
+    fillcolor="#fffaf0"
+    color="#fde68a"
+    penwidth=1.4
+
+    orders [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#b45309" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>orders</B> <FONT POINT-SIZE="9">(T1)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">user_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">invoice_number</TD><TD ALIGN="LEFT">varchar <B>UK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">delivery_address</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">city_area</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">recipient_phone</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">total_amount</TD><TD ALIGN="LEFT">decimal</TD></TR>
+        <TR><TD ALIGN="LEFT">payment_proof_path</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    order_items [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#b45309" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>order_items</B> <FONT POINT-SIZE="9">(T1)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">order_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">product_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">qty</TD><TD ALIGN="LEFT">integer</TD></TR>
+        <TR><TD ALIGN="LEFT">unit_price</TD><TD ALIGN="LEFT">decimal</TD></TR>
+        <TR><TD ALIGN="LEFT">subtotal</TD><TD ALIGN="LEFT">decimal</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    order_approvals [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#b45309" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>order_approvals</B> <FONT POINT-SIZE="9">(T2)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">order_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">verified_by</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">decision</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">admin_notes</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">verified_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    restocks [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#b45309" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>restocks</B> <FONT POINT-SIZE="9">(T3)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">supplier_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">product_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">received_by</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">qty_added</TD><TD ALIGN="LEFT">integer</TD></TR>
+        <TR><TD ALIGN="LEFT">unit_cost</TD><TD ALIGN="LEFT">decimal</TD></TR>
+        <TR><TD ALIGN="LEFT">batch_notes</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">restocked_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    shipments [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#b45309" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>shipments</B> <FONT POINT-SIZE="9">(T4)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">order_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">assigned_by</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">courier_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">vehicle_type</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">handling_notes</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">delivery_status</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">recipient_received_by</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">delivery_proof_path</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">delivered_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+
+    warranty_claims [label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#cbd5e1">
+        <TR><TD COLSPAN="2" BGCOLOR="#b45309" ALIGN="CENTER"><FONT COLOR="#ffffff"><B>warranty_claims</B> <FONT POINT-SIZE="9">(T5)</FONT></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">bigint <B>PK</B></TD></TR>
+        <TR><TD ALIGN="LEFT">order_item_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">user_id</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">reviewed_by</TD><TD ALIGN="LEFT">bigint <I>FK</I></TD></TR>
+        <TR><TD ALIGN="LEFT">issue_type</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">proof_url</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">description</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">claim_status</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">resolution</TD><TD ALIGN="LEFT">varchar</TD></TR>
+        <TR><TD ALIGN="LEFT">admin_response</TD><TD ALIGN="LEFT">text</TD></TR>
+        <TR><TD ALIGN="LEFT">resolved_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+        <TR><TD ALIGN="LEFT">created_at, updated_at</TD><TD ALIGN="LEFT">timestamp</TD></TR>
+      </TABLE>
+    >];
+  }
+
+  /* ============================================================
+     SUSUNAN BARIS: Peran -> Master -> Transaksi
+     ============================================================ */
+  { rank=same; roles; users; categories; suppliers; products; }
+  { rank=same; restocks; orders; }
+  { rank=same; order_items; order_approvals; shipments; warranty_claims; }
+
+  /* urutan kiri -> kanan di dalam satu baris */
+  users            -> categories       [style=invis];
+  categories       -> suppliers        [style=invis];
+  suppliers        -> products         [style=invis];
+  restocks         -> orders           [style=invis];
+  order_items      -> order_approvals  [style=invis];
+  order_approvals  -> shipments        [style=invis];
+  shipments        -> warranty_claims  [style=invis];
+
+  /* ============================================================
+     RELASI (arah panah: satu -> banyak)
+     Nama kolom penghubung sudah terlihat di masing-masing tabel.
+     ============================================================ */
+  roles            -> users;
+  users            -> orders;
+  users            -> order_approvals;
+  users            -> restocks;
+  users            -> shipments;
+  users            -> warranty_claims;
+
+  categories       -> products;
+  suppliers        -> products;
+  suppliers        -> restocks;
+
+  products         -> order_items;
+  products         -> restocks;
+
+  orders           -> order_items;
+  orders           -> order_approvals;
+  orders           -> shipments;
+
+  order_items      -> warranty_claims;
+}
