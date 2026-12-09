@@ -4,6 +4,16 @@
 
 ExoticVault mengurus seluruh alur toko dalam satu aplikasi: pengunjung lihat katalog, customer checkout beberapa item sekaligus, admin cek bukti transfer dan kesiapan kirim, barang masuk dari breeder dicatat, kurir mengantar pesanan, dan kalau satwa mati saat tiba, customer bisa ajukan klaim garansi *Live Arrival* (DOA).
 
+## Alur Bisnis Singkat
+
+1. **Guest** buka katalog publik, cari/filter kategori, lalu daftar akun sebagai `customer`.
+2. **Customer** checkout beberapa item sekaligus, isi alamat kirim, dan upload bukti transfer. Stok produk langsung berkurang.
+3. **Admin** cek bukti bayar dan kesiapan satwa, lalu pilih **Approve** atau **Reject**. Kalau ditolak, stok dikembalikan.
+4. Kalau stok menipis, **Admin** catat barang masuk dari breeder/supplier. Stok otomatis bertambah.
+5. Pesanan `approved` dikemas (kantong oksigen / *heat pack*), lalu ditugaskan ke **Kurir**.
+6. **Kurir** lihat tugas antar miliknya dan update status: `picked_up` → `in_transit` → `delivered`.
+7. Kalau satwa mati saat tiba (DOA), **Customer** ajukan klaim pakai bukti foto/video unboxing, lalu **Admin** yang memutuskan.
+
 ## Teknologi yang Dipakai
 
 | Bagian | Teknologi |
@@ -37,7 +47,7 @@ ExoticVault mengurus seluruh alur toko dalam satu aplikasi: pengunjung lihat kat
 | T3 | Supplier Restock (`restocks`) | Anggota 3 | Selesai |
 | T4 | Courier Dispatch & Delivery (`shipments`) | Anggota 4 | Belum dikerjakan |
 | T5 | Warranty / DOA Claims (`warranty_claims`) | Anggota 4 | Belum dikerjakan |
-| Report | Rekap Query Builder (penjualan, kurir, supplier) | Anggota 4 | Belum dikerjakan |
+| Report | Query Builder Recap Report (join, groupBy, SUM/COUNT + filter tanggal) | Anggota 4 | Belum dikerjakan |
 
 > Tabel ini sengaja dibuat apa adanya, sesuai kode yang benar-benar ada di repository per 9 Desember 2026. M1 sudah masuk `develop`; M3/T3 masih di branch `feat/m3-suppliers-t3-restock` dan menunggu PR. Jangan lupa update kolom Status setiap ada modul baru yang masuk `develop`.
 
@@ -206,6 +216,11 @@ erDiagram
 Kalau butuh gambar buat laporan, tinggal ambil `docs/erd-exoticvault.png` (PNG, background putih) atau `docs/erd-exoticvault.svg` (vektor, tidak pecah saat di-zoom). Sumber Mermaid-nya ada di blok di atas, jadi kalau skema berubah, edit blok itu lalu render ulang.
 
 > Catatan: `orders`, `order_items`, `order_approvals`, `shipments`, dan `warranty_claims` di ERD masih rancangan. Migrasinya baru ada untuk `roles`, `users`, `categories`, `suppliers`, `products`, dan `restocks`.
+
+Aturan yang dipegang di database:
+
+- Foreign key yang sudah ada (`products` → `categories`/`suppliers`, `restocks` → `suppliers`/`products`/`users`) memakai `onDelete('restrict')`, jadi data master yang sudah dipakai transaksi tidak bisa dihapus sembarangan.
+- Kalau tetap dicoba hapus, aplikasi menangkap `QueryException` kode `23503` dan menampilkan flash error yang jelas — bukan halaman 500.
 
 ## Pembagian Tugas Tim (Lampiran B)
 
