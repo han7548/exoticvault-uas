@@ -20,10 +20,9 @@ Hak akses tiap peran dijaga ketat, jadi bukan cuma menu yang disembunyiin
 3. [Alur Bisnis](#3-alur-bisnis)
 4. [Teknologi](#4-teknologi)
 5. [Modul Aplikasi](#5-modul-aplikasi)
-6. [Matriks Hak Akses (Lampiran A)](#6-matriks-hak-akses-lampiran-a)
-7. [Instalasi dengan Docker](#7-instalasi-dengan-docker)
-8. [Instalasi Tanpa Docker](#8-instalasi-tanpa-docker)
-9. [Akun Seeder](#9-akun-seeder)
+6. [Instalasi dengan Docker](#6-instalasi-dengan-docker)
+7. [Instalasi Tanpa Docker](#7-instalasi-tanpa-docker)
+8. [Akun Seeder](#8-akun-seeder)
 
 ## 1. Apa Itu ExoticVault
 
@@ -93,27 +92,7 @@ Fitur utamanya
 | T5 | Warranty Claims | Klaim DOA atau kerusakan dari customer dan penyelesaian oleh admin |
 | Report | Query Builder Recap | Rekap penjualan, pengiriman, dan belanja restock dengan filter tanggal |
 
-## 6. Matriks Hak Akses (Lampiran A)
-
-Keterangan: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** = nggak punya akses (403 atau dilempar ke halaman login)
-
-| Fitur / Modul | Guest | Customer | Courier | Admin |
-| --- | --- | --- | --- | --- |
-| M1 Products | R | R | - | CRUD |
-| M2 Categories | R | R | - | CRUD |
-| M3 Suppliers | - | - | - | CRUD |
-| T1 Orders + Order Items | - | CR (milik sendiri) | R (yang ditugaskan) | R (semua) |
-| T2 Order Verification | - | R (milik sendiri) | - | CRU |
-| T3 Supplier Restocks | - | - | - | CR |
-| T4 Shipments | - | R (milik sendiri) | RU (yang ditugaskan) | CRU |
-| T5 Warranty Claims | - | CR (milik sendiri) | - | RU |
-| Query Builder Recap Report | - | - | - | R |
-
-Hak akses dicek otomatis oleh sistem
-Kalau udah login tapi salah peran, hasilnya **403**, bukan cuma tombol yang disembunyiin
-Data milik orang lain juga dicek, jadi customer nggak bisa buka pesanan user lain dan kurir nggak bisa buka tugas kurir lain
-
-## 7. Instalasi dengan Docker
+## 6. Instalasi dengan Docker
 
 Prasyarat: Docker Desktop / Docker Engine dan Docker Compose
 
@@ -140,7 +119,7 @@ Aplikasi jalan di **http://localhost:8080**
 
 > Kalau port `5433` udah dipakai PostgreSQL lain di laptop, mapping port di `compose.yaml` bisa diganti, misalnya jadi `5544:5432`, dan `DB_PORT` di `.env` disesuaikan
 
-## 8. Instalasi Tanpa Docker
+## 7. Instalasi Tanpa Docker
 
 Prasyarat: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`, Composer, Node.js >= 18, dan PostgreSQL 16
 
@@ -177,7 +156,7 @@ php artisan serve
 
 Alamat aplikasi: **http://127.0.0.1:8000**
 
-## 9. Akun Seeder
+## 8. Akun Seeder
 
 Semua akun pakai password `password`
 
