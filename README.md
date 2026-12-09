@@ -21,11 +21,9 @@ Hak akses tiap peran dijaga ketat, jadi bukan cuma menu yang disembunyiin
 4. [Teknologi](#4-teknologi)
 5. [Modul Aplikasi](#5-modul-aplikasi)
 6. [Matriks Hak Akses (Lampiran A)](#6-matriks-hak-akses-lampiran-a)
-7. [ERD](#7-erd)
-8. [Pembagian Tugas (Lampiran B)](#8-pembagian-tugas-lampiran-b)
-9. [Instalasi dengan Docker](#9-instalasi-dengan-docker)
-10. [Instalasi Tanpa Docker](#10-instalasi-tanpa-docker)
-11. [Akun Seeder](#11-akun-seeder)
+7. [Instalasi dengan Docker](#7-instalasi-dengan-docker)
+8. [Instalasi Tanpa Docker](#8-instalasi-tanpa-docker)
+9. [Akun Seeder](#9-akun-seeder)
 
 ## 1. Apa Itu ExoticVault
 
@@ -83,17 +81,17 @@ Fitur utamanya
 
 ## 5. Modul Aplikasi
 
-| Kode | Modul | Fungsi | PIC |
-| --- | --- | --- | --- |
-| M1 | Products | Katalog satwa dan perlengkapan, lengkap dengan harga, stok, status, dan foto | Anggota 1 |
-| M2 | Categories | Pengelompokan produk dan penanda perlunya pengiriman khusus | Anggota 2 |
-| M3 | Suppliers | Data breeder atau supplier, kontak, kota, dan spesialisasi | Anggota 3 |
-| T1 | Order Checkout | Checkout multi-item, data pesanan, dan pengurangan stok otomatis | Anggota 1 |
-| T2 | Order Verification | Verifikasi pembayaran oleh admin, stok dikembalikan kalau ditolak | Anggota 2 |
-| T3 | Supplier Restock | Pencatatan barang masuk dan penambahan stok produk otomatis | Anggota 3 |
-| T4 | Courier Dispatch | Penugasan kurir, catatan handling, dan update status pengiriman | Anggota 4 |
-| T5 | Warranty Claims | Klaim DOA atau kerusakan dari customer dan penyelesaian oleh admin | Anggota 4 |
-| Report | Query Builder Recap | Rekap penjualan, pengiriman, dan belanja restock dengan filter tanggal | Anggota 4 |
+| Kode | Modul | Fungsi |
+| --- | --- | --- |
+| M1 | Products | Katalog satwa dan perlengkapan, lengkap dengan harga, stok, status, dan foto |
+| M2 | Categories | Pengelompokan produk dan penanda perlunya pengiriman khusus |
+| M3 | Suppliers | Data breeder atau supplier, kontak, kota, dan spesialisasi |
+| T1 | Order Checkout | Checkout multi-item, data pesanan, dan pengurangan stok otomatis |
+| T2 | Order Verification | Verifikasi pembayaran oleh admin, stok dikembalikan kalau ditolak |
+| T3 | Supplier Restock | Pencatatan barang masuk dan penambahan stok produk otomatis |
+| T4 | Courier Dispatch | Penugasan kurir, catatan handling, dan update status pengiriman |
+| T5 | Warranty Claims | Klaim DOA atau kerusakan dari customer dan penyelesaian oleh admin |
+| Report | Query Builder Recap | Rekap penjualan, pengiriman, dan belanja restock dengan filter tanggal |
 
 ## 6. Matriks Hak Akses (Lampiran A)
 
@@ -115,41 +113,7 @@ Hak akses dicek otomatis oleh sistem
 Kalau udah login tapi salah peran, hasilnya **403**, bukan cuma tombol yang disembunyiin
 Data milik orang lain juga dicek, jadi customer nggak bisa buka pesanan user lain dan kurir nggak bisa buka tugas kurir lain
 
-## 7. ERD
-
-![ERD ExoticVault](docs/erd-exoticvault.png)
-
-Diagram di atas dibagi jadi tiga kelompok
-
-| Kelompok | Tabel | Isi |
-| --- | --- | --- |
-| Autentikasi & Peran | `roles`, `users` | Role pengguna dan akun yang login |
-| Data Master (M1-M3) | `categories`, `suppliers`, `products` | Data inti yang dipakai transaksi |
-| Transaksi (T1-T5) | `orders`, `order_items`, `order_approvals`, `restocks`, `shipments`, `warranty_claims` | Semua proses bisnis dari checkout sampai klaim garansi |
-
-Cara baca diagramnya
-
-- **PK** = primary key, **FK** = foreign key, **UK** = unique key
-- Arah panah artinya **satu ke banyak**, contohnya satu supplier punya banyak produk, satu pesanan punya banyak item
-- Garis penghubung menunjukkan data yang saling terhubung
-
-Data master yang udah dipakai transaksi nggak bisa dihapus sembarangan
-Sistem menolaknya dan menampilkan pesan yang jelas, bukan halaman error
-
-> Catatan: sebagian tabel transaksi di ERD masih tahap rancangan dan belum dipakai di aplikasi
-
-Diagram tersedia dalam bentuk gambar di `docs/erd-exoticvault.png`
-
-## 8. Pembagian Tugas (Lampiran B)
-
-| Anggota | Peran | Modul Utama | Deliverable Kunci |
-| --- | --- | --- | --- |
-| Anggota 1 (Ketua) | Tech Lead, Infra & Security | M1 Products, T1 Checkout | Setup GitHub, Docker, PostgreSQL, NGINX, autentikasi, RBAC, CRUD produk, checkout multi-item |
-| Anggota 2 | Frontend, UI & Catalog Lead | M2 Categories, T2 Approval | Layout Blade, katalog publik, dashboard per peran, CRUD kategori, verifikasi pembayaran & rollback stok |
-| Anggota 3 | Operations, Logistics & Docs Lead | M3 Suppliers, T3 Restock | CRUD supplier, form restock + stok otomatis, README & ERD, feature test RBAC/validasi/stok |
-| Anggota 4 | Courier Dispatch, Post-Sales & Analytics Lead | T4 Shipments, T5 Warranty, Report | Penugasan kurir, workflow status pengiriman, klaim DOA, laporan rekap Query Builder |
-
-## 9. Instalasi dengan Docker
+## 7. Instalasi dengan Docker
 
 Prasyarat: Docker Desktop / Docker Engine dan Docker Compose
 
@@ -176,7 +140,7 @@ Aplikasi jalan di **http://localhost:8080**
 
 > Kalau port `5433` udah dipakai PostgreSQL lain di laptop, mapping port di `compose.yaml` bisa diganti, misalnya jadi `5544:5432`, dan `DB_PORT` di `.env` disesuaikan
 
-## 10. Instalasi Tanpa Docker
+## 8. Instalasi Tanpa Docker
 
 Prasyarat: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`, Composer, Node.js >= 18, dan PostgreSQL 16
 
@@ -213,7 +177,7 @@ php artisan serve
 
 Alamat aplikasi: **http://127.0.0.1:8000**
 
-## 11. Akun Seeder
+## 9. Akun Seeder
 
 Semua akun pakai password `password`
 
