@@ -10,6 +10,19 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withRouting(
+            web: __DIR__.'/../routes/web.php',
+            commands: __DIR__.'/../routes/console.php',
+            health: '/up',
+            then: function () {
+                Route::middleware('web')
+                    ->group(base_path('routes/courier.php'));
+
+                Route::middleware('web')
+                    ->group(base_path('routes/customer.php'));
+        },
+    )
+
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->alias([
