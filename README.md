@@ -1,47 +1,49 @@
 # ExoticVault
 
-**Sistem Reservasi Online, Pemenuhan Pesanan, Dispatch Kurir & Garansi Live-Arrival untuk Reptil dan Ikan Predator.**
+**Toko online satwa eksotis & ikan predator — dari katalog sampai garansi DOA.**
 
-ExoticVault adalah aplikasi web toko satwa eksotis dan ikan predator yang menangani alur bisnis secara end-to-end: katalog publik, checkout multi-item, verifikasi pembayaran, restock dari breeder, penugasan kurir, pelacakan pengiriman, hingga klaim garansi DOA (*Dead on Arrival*).
+ExoticVault mengurus seluruh alur toko dalam satu aplikasi: pengunjung lihat katalog, customer checkout beberapa item sekaligus, admin cek bukti transfer dan kesiapan kirim, barang masuk dari breeder dicatat, kurir mengantar pesanan, dan kalau satwa mati saat tiba, customer bisa ajukan klaim garansi *Live Arrival* (DOA).
 
-## Tech Stack
+## Teknologi yang Dipakai
 
-| Komponen | Teknologi |
+| Bagian | Teknologi |
 | --- | --- |
 | Framework | Laravel 13.x (PHP >= 8.3) |
 | Database | PostgreSQL 16 |
 | Tampilan | Blade + Tailwind CSS |
-| Web Server | NGINX (Docker) |
+| Web server | NGINX (di dalam Docker) |
 | Container | Docker + Docker Compose |
 | Testing | PHPUnit 12 |
-| Version Control | Git & GitHub |
+| Version control | Git & GitHub |
 
-## Peran Pengguna
+## Siapa Saja yang Pakai
 
-| Peran | Deskripsi |
+| Peran | Bisa ngapain |
 | --- | --- |
-| Guest | Melihat katalog publik, filter kategori, detail produk, dan halaman kebijakan toko. |
-| Admin / Store Keeper | Mengelola master data, memverifikasi pembayaran, mencatat restock, menugaskan kurir, dan menyelesaikan klaim garansi. |
-| Customer | Checkout multi-item, upload bukti transfer, melacak pengiriman, dan mengajukan klaim DOA. |
-| Courier / Kurir | Melihat tugas antar miliknya, membaca catatan penanganan satwa, dan memperbarui status pengiriman. |
+| Guest | Lihat katalog publik, filter kategori, buka detail produk, dan baca kebijakan toko. |
+| Admin / Store Keeper | Kelola master data, verifikasi pembayaran, catat restock, tugaskan kurir, dan selesaikan klaim garansi. |
+| Customer | Checkout multi-item, upload bukti transfer, lacak pengiriman, dan ajukan klaim DOA. |
+| Courier / Kurir | Lihat tugas antar miliknya, baca catatan penanganan satwa, dan update status pengiriman. |
 
-## Modul & Status Implementasi
+## Modul & Status
 
-| Kode | Modul | Status |
-| --- | --- | --- |
-| M1 | Products (katalog satwa & perlengkapan) | Selesai |
-| M2 | Categories | Selesai |
-| M3 | Suppliers / Breeder | Selesai |
-| T1 | Order Checkout (`orders`, `order_items`) | Selesai |
-| T2 | Order Verification (`order_approvals`) | Selesai |
-| T3 | Supplier Restock (`restocks`) | Selesai |
-| T4 | Courier Dispatch & Delivery (`shipments`) | Selesai |
-| T5 | Warranty / DOA Claims (`warranty_claims`) | Selesai |
-| Report | Rekap Query Builder (penjualan, kurir, supplier) | Selesai |
+| Kode | Modul | PIC | Status |
+| --- | --- | --- | --- |
+| M1 | Products (katalog satwa & perlengkapan) | Anggota 1 | Selesai |
+| M2 | Categories | Anggota 2 | Belum dikerjakan |
+| M3 | Suppliers / Breeder | Anggota 3 | Selesai |
+| T1 | Order Checkout (`orders`, `order_items`) | Anggota 1 | Belum dikerjakan |
+| T2 | Order Verification (`order_approvals`) | Anggota 2 | Belum dikerjakan |
+| T3 | Supplier Restock (`restocks`) | Anggota 3 | Selesai |
+| T4 | Courier Dispatch & Delivery (`shipments`) | Anggota 4 | Belum dikerjakan |
+| T5 | Warranty / DOA Claims (`warranty_claims`) | Anggota 4 | Belum dikerjakan |
+| Report | Rekap Query Builder (penjualan, kurir, supplier) | Anggota 4 | Belum dikerjakan |
+
+> Tabel ini sengaja dibuat apa adanya, sesuai kode yang benar-benar ada di repository per 9 Desember 2026. M1 sudah masuk `develop`; M3/T3 masih di branch `feat/m3-suppliers-t3-restock` dan menunggu PR. Jangan lupa update kolom Status setiap ada modul baru yang masuk `develop`.
 
 ## Matriks Hak Akses (Lampiran A)
 
-Legend: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** = Tidak punya akses (403 / redirect login).
+Keterangan: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** = tidak punya akses (403 atau dilempar ke halaman login).
 
 | Fitur / Modul | Guest | Customer | Courier | Admin |
 | --- | --- | --- | --- | --- |
@@ -55,11 +57,11 @@ Legend: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** = Ti
 | T5 Warranty Claims | - | CR (milik sendiri) | - | RU |
 | Query Builder Recap Report | - | - | - | R |
 
-Aturan penegakan di sisi server:
+Yang menjaga aturan ini di sisi server:
 
-- Semua route admin dilindungi `middleware('role:admin')`, customer `role:customer`, dan courier `role:courier`.
-- Middleware mengembalikan **HTTP 403** untuk pengguna yang sudah login tetapi salah peran.
-- Data milik pengguna dilindungi kepemilikan record, misalnya `abort_if($order->user_id !== auth()->id(), 403)` dan `abort_if($shipment->courier_id !== auth()->id(), 403)`.
+- Route admin pakai `middleware('role:admin')`, customer `role:customer`, courier `role:courier`.
+- Kalau sudah login tapi salah peran, middleware balikin **HTTP 403**.
+- Data milik orang lain juga dicek, misalnya `abort_if($order->user_id !== auth()->id(), 403)` dan `abort_if($shipment->courier_id !== auth()->id(), 403)`.
 
 ## ERD (Entity Relationship Diagram)
 
@@ -199,48 +201,54 @@ erDiagram
     }
 ```
 
+![ERD ExoticVault](docs/erd-exoticvault.png)
+
+Kalau butuh gambar buat laporan, tinggal ambil `docs/erd-exoticvault.png` (PNG, background putih) atau `docs/erd-exoticvault.svg` (vektor, tidak pecah saat di-zoom). Sumber Mermaid-nya ada di blok di atas, jadi kalau skema berubah, edit blok itu lalu render ulang.
+
+> Catatan: `orders`, `order_items`, `order_approvals`, `shipments`, dan `warranty_claims` di ERD masih rancangan. Migrasinya baru ada untuk `roles`, `users`, `categories`, `suppliers`, `products`, dan `restocks`.
+
 ## Pembagian Tugas Tim (Lampiran B)
 
 | Anggota | Peran | Modul Utama | Deliverable Kunci |
 | --- | --- | --- | --- |
-| Anggota 1 (Ketua) | Tech Lead, Infra & Security | M1 Products, T1 Checkout | Setup GitHub, Docker, PostgreSQL, NGINX, autentikasi, RBAC, CRUD produk, checkout multi-item dengan `DB::transaction()` |
+| Anggota 1 (Ketua) | Tech Lead, Infra & Security | M1 Products, T1 Checkout | Setup GitHub, Docker, PostgreSQL, NGINX, autentikasi, RBAC, CRUD produk, checkout multi-item pakai `DB::transaction()` |
 | Anggota 2 | Frontend, UI & Catalog Lead | M2 Categories, T2 Approval | Layout Blade, katalog publik, dashboard per peran, CRUD kategori, verifikasi pembayaran & rollback stok |
-| Anggota 3 | Operations, Logistics & Docs Lead | M3 Suppliers, T3 Restock | CRUD supplier, form restock + penambahan stok otomatis, README & ERD, feature test RBAC/validasi/stok |
+| Anggota 3 | Operations, Logistics & Docs Lead | M3 Suppliers, T3 Restock | CRUD supplier, form restock + stok otomatis, README & ERD, feature test RBAC/validasi/stok |
 | Anggota 4 | Courier Dispatch, Post-Sales & Analytics Lead | T4 Shipments, T5 Warranty, Report | Penugasan kurir, workflow status pengiriman, klaim DOA, laporan rekap Query Builder |
 
-## Instalasi dengan Docker (Direkomendasikan)
+## Cara Menjalankan (Docker, disarankan)
 
-Prasyarat: Docker Desktop / Docker Engine + Docker Compose.
+Yang perlu ada dulu: Docker Desktop / Docker Engine + Docker Compose.
 
 ```bash
-# 1. Clone repository dan masuk ke folder project
+# 1. Clone repo, lalu pindah ke branch develop
 git clone https://github.com/han7548/exoticvault-uas.git
 cd exoticvault-uas
 git checkout develop
 
-# 2. Siapkan environment
+# 2. Siapkan file environment
 cp .env.example .env
 
-# 3. Build dan jalankan container
+# 3. Build & nyalakan container
 docker compose up -d --build
 
-# 4. Install dependency, generate key, migrasi & seed
+# 4. Install dependency, generate key, isi database
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate:fresh --seed
 docker compose exec app php artisan storage:link
 ```
 
-Buka **http://localhost:8080**.
+Setelah itu buka **http://localhost:8080**.
 
-> Jika port `5433` sudah dipakai PostgreSQL lain di komputer, ubah mapping port pada `compose.yaml` (misalnya `5544:5432`) dan sesuaikan `DB_PORT` di `.env`.
+> Kalau port `5433` sudah dipakai PostgreSQL lain di laptopmu, ganti mapping port di `compose.yaml` (misalnya jadi `5544:5432`) lalu sesuaikan `DB_PORT` di `.env`.
 
-## Instalasi Tanpa Docker (Local)
+## Cara Menjalankan Tanpa Docker
 
-Prasyarat: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`; Composer; Node.js >= 18; PostgreSQL 16.
+Yang perlu ada: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`; Composer; Node.js >= 18; PostgreSQL 16.
 
 ```bash
-# 1. Clone repository
+# 1. Clone repo
 git clone https://github.com/han7548/exoticvault-uas.git
 cd exoticvault-uas
 git checkout develop
@@ -291,16 +299,16 @@ php artisan test --compact tests/Feature/RoleAccessTest.php
 php artisan test --compact tests/Feature/SupplierCrudTest.php
 php artisan test --compact tests/Feature/RestockManagementTest.php
 
-# Menjalankan formatter
+# Rapikan format kode
 vendor/bin/pint --dirty --format agent
 ```
 
-Cakupan test Role 3:
+Yang dicek di test Role 3:
 
-- Proteksi RBAC: guest diarahkan ke login, customer/courier mendapat 403 pada route admin.
-- Validasi CRUD supplier: field wajib, nama unik, update, dan hapus.
-- Integritas foreign key: supplier yang dipakai produk tidak bisa dihapus dan menampilkan flash error.
-- Transaksi restock: stok bertambah, status `out_of_stock` berubah menjadi `available`, status `quarantine` dipertahankan, dan validasi supplier-produk harus cocok.
+- **RBAC**: guest dilempar ke login; customer dan courier dapat **403** di semua route admin yang sudah ada (products, suppliers, restocks), termasuk kalau coba POST.
+- **Validasi CRUD supplier**: field wajib, nama tidak boleh dobel, update, dan hapus.
+- **Foreign key**: supplier yang masih dipakai produk **atau** riwayat restock tidak bisa dihapus, dan muncul flash error yang jelas (bukan halaman 500).
+- **Transaksi restock**: stok bertambah, status `out_of_stock` berubah jadi `available`, status `quarantine` tetap, dan produk harus berasal dari supplier yang dipilih.
 
 ## Alur Git Tim
 
@@ -308,14 +316,14 @@ Cakupan test Role 3:
 git checkout develop
 git pull origin develop
 git checkout -b feat/nama-fitur develop
-# ... kerjakan fitur ...
+# ... kerjakan fiturnya ...
 git push -u origin feat/nama-fitur
 # Ajukan Pull Request ke develop (bukan main)
 ```
 
-- `main` hanya berisi kode produksi dan diproteksi.
-- `develop` adalah branch integrasi.
-- Setiap PR ke `develop` membutuhkan minimal 1 review dari Ketua Tim atau Anggota 4.
+- `main` isinya kode produksi dan diproteksi.
+- `develop` jadi tempat integrasi semua fitur.
+- Setiap PR ke `develop` minimal butuh 1 review dari Ketua Tim atau Anggota 4.
 
 ## Lisensi
 
