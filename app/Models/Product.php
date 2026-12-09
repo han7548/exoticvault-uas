@@ -43,5 +43,8 @@ class Product extends Model
     public function restocks(): HasMany
     {
         return $this->hasMany(Restock::class);
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
     }
 }
