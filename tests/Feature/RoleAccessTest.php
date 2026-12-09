@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+// Tes RBAC: cek siapa yang boleh masuk route admin dan siapa yang kena 403.
 class RoleAccessTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,6 +28,7 @@ class RoleAccessTest extends TestCase
 
     public function test_guest_is_redirected_to_login_from_admin_routes(): void
     {
+        // Belum login: semua route admin harus dilempar ke halaman login.
         foreach (self::ADMIN_READ_ROUTES as $routeName) {
             $this->get(route($routeName))->assertRedirect(route('login'));
         }
@@ -34,6 +36,7 @@ class RoleAccessTest extends TestCase
 
     public function test_customer_cannot_access_admin_modules(): void
     {
+        // Customer nggak boleh buka route admin, termasuk saat mencoba POST.
         $customer = $this->userWithRole('customer');
 
         foreach (self::ADMIN_READ_ROUTES as $routeName) {
@@ -47,6 +50,7 @@ class RoleAccessTest extends TestCase
 
     public function test_courier_cannot_access_admin_modules(): void
     {
+        // Kurir juga nggak boleh masuk area admin.
         $courier = $this->userWithRole('courier');
 
         foreach (self::ADMIN_READ_ROUTES as $routeName) {
@@ -60,6 +64,7 @@ class RoleAccessTest extends TestCase
 
     public function test_admin_can_access_every_existing_admin_module(): void
     {
+        // Admin harus bisa membuka semua route admin yang ada.
         $admin = $this->userWithRole('admin');
 
         foreach (self::ADMIN_READ_ROUTES as $routeName) {
@@ -69,6 +74,7 @@ class RoleAccessTest extends TestCase
 
     private function userWithRole(string $role): User
     {
+        // Bikin user dengan role tertentu buat kebutuhan tes.
         return User::factory()->create([
             'role_id' => Role::where('name', $role)->value('id'),
         ]);

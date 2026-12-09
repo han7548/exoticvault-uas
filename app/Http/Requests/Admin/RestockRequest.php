@@ -6,8 +6,10 @@ use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
+// Validasi form restock / barang masuk.
 class RestockRequest extends FormRequest
 {
+    // Cuma admin yang boleh lewat.
     public function authorize(): bool
     {
         return auth()->check() && auth()->user()->role?->name === 'admin';
@@ -15,6 +17,7 @@ class RestockRequest extends FormRequest
 
     public function rules(): array
     {
+        // Aturan dasar: supplier & produk harus ada, qty minimal 1, biaya minimal 0.
         return [
             'supplier_id' => ['required', 'exists:suppliers,id'],
             'product_id' => ['required', 'exists:products,id'],
@@ -25,6 +28,7 @@ class RestockRequest extends FormRequest
         ];
     }
 
+    // Pesan error bahasa Indonesia biar gampang dipahami admin.
     public function messages(): array
     {
         return [
@@ -42,6 +46,7 @@ class RestockRequest extends FormRequest
 
     public function withValidator(Validator $validator): void
     {
+        // Pengecekan tambahan: produk harus berasal dari supplier yang dipilih.
         $validator->after(function (Validator $validator) {
             $product = Product::find($this->input('product_id'));
 

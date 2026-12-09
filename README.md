@@ -1,20 +1,79 @@
 # ExoticVault
 
-**Toko online satwa eksotis & ikan predator — dari katalog sampai garansi DOA.**
+**Toko online satwa eksotis & ikan predator, dari katalog sampai garansi DOA**
 
-ExoticVault mengurus seluruh alur toko dalam satu aplikasi: pengunjung lihat katalog, customer checkout beberapa item sekaligus, admin cek bukti transfer dan kesiapan kirim, barang masuk dari breeder dicatat, kurir mengantar pesanan, dan kalau satwa mati saat tiba, customer bisa ajukan klaim garansi *Live Arrival* (DOA).
+ExoticVault itu aplikasi web buat toko satwa eksotis dan ikan predator
+Isinya mulai dari katalog leopard gecko, ball python, channa, peacock bass, enclosure, sampai pakan
+Karena barangnya kebanyakan makhluk hidup, alurnya bukan cuma pilih barang lalu bayar
+Ada cek kesiapan dan karantina, pengemasan khusus, kurir yang paham handling satwa, dan garansi kalau hewan mati saat tiba (DOA)
 
-## Alur Bisnis Singkat
+Semua peran, admin, customer, dan kurir, pakai satu aplikasi yang sama
+Admin ngurus data master dan transaksi, customer belanja dan klaim garansi, kurir nganter pesanan
+Hak akses tiap peran dijaga di sisi server, jadi bukan cuma menu yang disembunyiin
 
-1. **Guest** buka katalog publik, cari/filter kategori, lalu daftar akun sebagai `customer`.
-2. **Customer** checkout beberapa item sekaligus, isi alamat kirim, dan upload bukti transfer. Stok produk langsung berkurang.
-3. **Admin** cek bukti bayar dan kesiapan satwa, lalu pilih **Approve** atau **Reject**. Kalau ditolak, stok dikembalikan.
-4. Kalau stok menipis, **Admin** catat barang masuk dari breeder/supplier. Stok otomatis bertambah.
-5. Pesanan `approved` dikemas (kantong oksigen / *heat pack*), lalu ditugaskan ke **Kurir**.
-6. **Kurir** lihat tugas antar miliknya dan update status: `picked_up` → `in_transit` → `delivered`.
-7. Kalau satwa mati saat tiba (DOA), **Customer** ajukan klaim pakai bukti foto/video unboxing, lalu **Admin** yang memutuskan.
+## Daftar Isi
 
-## Teknologi yang Dipakai
+1. [Apa Itu ExoticVault](#1-apa-itu-exoticvault)
+2. [Peran Pengguna](#2-peran-pengguna)
+3. [Alur Bisnis](#3-alur-bisnis)
+4. [Teknologi](#4-teknologi)
+5. [Modul Aplikasi](#5-modul-aplikasi)
+6. [Matriks Hak Akses (Lampiran A)](#6-matriks-hak-akses-lampiran-a)
+7. [ERD](#7-erd)
+8. [Pembagian Tugas (Lampiran B)](#8-pembagian-tugas-lampiran-b)
+9. [Bagian Kode yang Penting](#9-bagian-kode-yang-penting)
+10. [Instalasi dengan Docker](#10-instalasi-dengan-docker)
+11. [Instalasi Tanpa Docker](#11-instalasi-tanpa-docker)
+12. [Akun Seeder](#12-akun-seeder)
+13. [Pengujian](#13-pengujian)
+14. [Alur Git Tim](#14-alur-git-tim)
+
+## 1. Apa Itu ExoticVault
+
+Toko satwa eksotis punya masalah yang nggak dialami toko biasa
+Stoknya hidup, jadi harus dicek kesehatannya dan kadang dikarantina dulu
+Pengirimannya butuh perlakuan khusus, reptil dikemas pakai *heat pack*, ikan predator dikirim pakai oksigen
+Kalau ada yang mati di jalan, customer butuh prosedur klaim yang jelas
+
+ExoticVault ngerangkum semua itu jadi satu alur
+
+- Katalog publik isinya produk dan satwa, lengkap dengan kategori, harga, stok, dan status ketersediaan
+- Checkout multi-item bikin customer bisa beli beberapa barang sekaligus dalam satu pesanan, lalu upload bukti transfer
+- Verifikasi admin ngecek bukti bayar dan kesiapan satwa sebelum pesanan disetujui atau ditolak
+- Restock supplier nyatet barang masuk dari breeder, sekaligus nambah stok produk otomatis
+- Pengiriman kurir nyambungin pesanan yang udah disetujui sama kurir yang bertugas
+- Klaim garansi DOA ngasih customer jalur buat laporin satwa yang mati atau rusak saat tiba
+- Laporan rekap ngerangkum penjualan, pengiriman, dan belanja restock
+
+Data master dan transaksi disimpan di PostgreSQL lewat migration Laravel
+Relasi antar tabel dijaga pakai foreign key, dan operasi yang ngubah stok dibungkus `DB::transaction()` biar datanya tetap konsisten
+
+## 2. Peran Pengguna
+
+| Peran | Bisa ngapain |
+| --- | --- |
+| Guest | Lihat katalog publik, cari dan filter kategori, buka detail produk, baca kebijakan toko, lalu daftar akun |
+| Admin / Store Keeper | Kelola data master, verifikasi pembayaran, catat restock, tugasin kurir, dan selesaiin klaim garansi |
+| Customer | Checkout beberapa item sekaligus, upload bukti transfer, lacak pengiriman, dan ajukan klaim DOA |
+| Courier / Kurir | Lihat tugas antar miliknya, baca catatan penanganan satwa, dan update status pengiriman |
+
+Role disimpan di tabel `roles` dan dihubungin ke `users` lewat `role_id`
+Pengecekan role dilakukan middleware, bukan cuma nyembunyiin tombol di tampilan
+
+## 3. Alur Bisnis
+
+1. **Guest** buka katalog publik, cari atau filter kategori, lalu daftar akun sebagai `customer`
+2. **Customer** checkout beberapa item sekaligus, isi alamat kirim dan nomor telepon, lalu upload bukti transfer
+   Stok produk langsung berkurang buat nahan barang
+3. **Admin** cek bukti bayar dan kesiapan satwa, lalu pilih **Approve** atau **Reject**
+   Kalau ditolak, stok dikembalikan
+4. Kalau stok menipis, **Admin** nyatet barang masuk dari breeder atau supplier
+   Stok produk otomatis nambah, dan status `out_of_stock` berubah jadi `available` kalau stoknya udah ada
+5. Pesanan yang udah `approved` dikemas sesuai jenis barang, kantong oksigen buat ikan, *heat pack* buat reptil, lalu ditugasin ke **Kurir**
+6. **Kurir** lihat daftar tugas antar miliknya dan ngubah status pengiriman dari `picked_up` ke `in_transit` lalu `delivered`
+7. Kalau satwa mati atau rusak saat tiba (DOA), **Customer** ajukan klaim pakai bukti foto atau video unboxing, lalu **Admin** mutusin hasil klaimnya
+
+## 4. Teknologi
 
 | Bagian | Teknologi |
 | --- | --- |
@@ -26,34 +85,23 @@ ExoticVault mengurus seluruh alur toko dalam satu aplikasi: pengunjung lihat kat
 | Testing | PHPUnit 12 |
 | Version control | Git & GitHub |
 
-## Siapa Saja yang Pakai
+## 5. Modul Aplikasi
 
-| Peran | Bisa ngapain |
-| --- | --- |
-| Guest | Lihat katalog publik, filter kategori, buka detail produk, dan baca kebijakan toko. |
-| Admin / Store Keeper | Kelola master data, verifikasi pembayaran, catat restock, tugaskan kurir, dan selesaikan klaim garansi. |
-| Customer | Checkout multi-item, upload bukti transfer, lacak pengiriman, dan ajukan klaim DOA. |
-| Courier / Kurir | Lihat tugas antar miliknya, baca catatan penanganan satwa, dan update status pengiriman. |
-
-## Modul & Status
-
-| Kode | Modul | PIC | Status |
+| Kode | Modul | Isi | PIC |
 | --- | --- | --- | --- |
-| M1 | Products (katalog satwa & perlengkapan) | Anggota 1 | Selesai |
-| M2 | Categories | Anggota 2 | Belum dikerjakan |
-| M3 | Suppliers / Breeder | Anggota 3 | Selesai |
-| T1 | Order Checkout (`orders`, `order_items`) | Anggota 1 | Belum dikerjakan |
-| T2 | Order Verification (`order_approvals`) | Anggota 2 | Belum dikerjakan |
-| T3 | Supplier Restock (`restocks`) | Anggota 3 | Selesai |
-| T4 | Courier Dispatch & Delivery (`shipments`) | Anggota 4 | Belum dikerjakan |
-| T5 | Warranty / DOA Claims (`warranty_claims`) | Anggota 4 | Belum dikerjakan |
-| Report | Query Builder Recap Report (join, groupBy, SUM/COUNT + filter tanggal) | Anggota 4 | Belum dikerjakan |
+| M1 | Products | Katalog satwa dan perlengkapan, SKU, harga, stok, status, foto, relasi ke kategori dan supplier | Anggota 1 |
+| M2 | Categories | Pengelompokan produk, slug, dan penanda perlunya pengiriman khusus | Anggota 2 |
+| M3 | Suppliers | Data breeder/supplier, kontak, telepon, kota, dan spesialisasi | Anggota 3 |
+| T1 | Order Checkout | Header `orders` dan detail `order_items`, checkout multi-item, serta pengurangan stok otomatis | Anggota 1 |
+| T2 | Order Verification | Verifikasi pembayaran oleh admin, kalau ditolak stok dikembalikan | Anggota 2 |
+| T3 | Supplier Restock | Pencatatan barang masuk dari supplier dan penambahan stok produk otomatis | Anggota 3 |
+| T4 | Courier Dispatch | Penugasan kurir, catatan handling, dan update status pengiriman | Anggota 4 |
+| T5 | Warranty Claims | Klaim DOA atau kerusakan dari customer dan penyelesaian oleh admin | Anggota 4 |
+| Report | Query Builder Recap | Rekap penjualan, pengiriman, dan belanja restock pakai `DB::table()` dengan `join`, `groupBy`, `SUM`, dan `COUNT` | Anggota 4 |
 
-> Tabel ini sengaja dibuat apa adanya, sesuai kode yang benar-benar ada di repository per 9 Desember 2026. M1 sudah masuk `develop`; M3/T3 masih di branch `feat/m3-suppliers-t3-restock` dan menunggu PR. Jangan lupa update kolom Status setiap ada modul baru yang masuk `develop`.
+## 6. Matriks Hak Akses (Lampiran A)
 
-## Matriks Hak Akses (Lampiran A)
-
-Keterangan: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** = tidak punya akses (403 atau dilempar ke halaman login).
+Keterangan: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** = nggak punya akses (403 atau dilempar ke halaman login)
 
 | Fitur / Modul | Guest | Customer | Courier | Admin |
 | --- | --- | --- | --- | --- |
@@ -67,162 +115,62 @@ Keterangan: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** 
 | T5 Warranty Claims | - | CR (milik sendiri) | - | RU |
 | Query Builder Recap Report | - | - | - | R |
 
-Yang menjaga aturan ini di sisi server:
+Yang jaga aturan ini di sisi server
 
-- Route admin pakai `middleware('role:admin')`, customer `role:customer`, courier `role:courier`.
-- Kalau sudah login tapi salah peran, middleware balikin **HTTP 403**.
-- Data milik orang lain juga dicek, misalnya `abort_if($order->user_id !== auth()->id(), 403)` dan `abort_if($shipment->courier_id !== auth()->id(), 403)`.
+- Route admin pakai `middleware('role:admin')`, customer `role:customer`, dan courier `role:courier`
+- Kalau udah login tapi salah peran, middleware balikin **HTTP 403**
+- Data milik orang lain juga dicek, misalnya `abort_if($order->user_id !== auth()->id(), 403)` dan `abort_if($shipment->courier_id !== auth()->id(), 403)`
 
-## ERD (Entity Relationship Diagram)
-
-```mermaid
-erDiagram
-    ROLES ||--o{ USERS : "dimiliki oleh"
-    USERS ||--o{ ORDERS : "membuat pesanan"
-    USERS ||--o{ ORDER_APPROVALS : "memverifikasi"
-    USERS ||--o{ RESTOCKS : "menerima barang"
-    USERS ||--o{ SHIPMENTS : "ditugaskan sebagai kurir"
-    USERS ||--o{ SHIPMENTS : "membuat penugasan"
-    USERS ||--o{ WARRANTY_CLAIMS : "mengajukan klaim"
-    USERS ||--o{ WARRANTY_CLAIMS : "meninjau klaim"
-
-    CATEGORIES ||--o{ PRODUCTS : "mengelompokkan"
-    SUPPLIERS ||--o{ PRODUCTS : "memasok"
-    SUPPLIERS ||--o{ RESTOCKS : "mengirim restock"
-    PRODUCTS ||--o{ ORDER_ITEMS : "dipesan sebagai"
-    PRODUCTS ||--o{ RESTOCKS : "ditambah stoknya"
-
-    ORDERS ||--|{ ORDER_ITEMS : "berisi"
-    ORDERS ||--o{ ORDER_APPROVALS : "diverifikasi melalui"
-    ORDERS ||--o{ SHIPMENTS : "dikirim melalui"
-    ORDER_ITEMS ||--o{ WARRANTY_CLAIMS : "diklaim"
-
-    ROLES {
-        bigint id PK
-        string name UK
-        string label
-    }
-
-    USERS {
-        bigint id PK
-        bigint role_id FK
-        string name
-        string email UK
-        string password
-    }
-
-    CATEGORIES {
-        bigint id PK
-        string name UK
-        string slug UK
-        boolean requires_special_shipping
-    }
-
-    SUPPLIERS {
-        bigint id PK
-        string name UK
-        string contact_person
-        string phone
-        string city
-        string specialty
-    }
-
-    PRODUCTS {
-        bigint id PK
-        bigint category_id FK
-        bigint supplier_id FK
-        string sku UK
-        string name
-        string species_morph
-        decimal price
-        int stock
-        boolean is_live_animal
-        string status
-        string image_path
-        text description
-    }
-
-    RESTOCKS {
-        bigint id PK
-        bigint supplier_id FK
-        bigint product_id FK
-        bigint received_by FK
-        int qty_added
-        decimal unit_cost
-        text batch_notes
-        timestamp restocked_at
-    }
-
-    ORDERS {
-        bigint id PK
-        bigint user_id FK
-        string invoice_number UK
-        text delivery_address
-        string city_area
-        string recipient_phone
-        decimal total_amount
-        string payment_proof_path
-        string status
-    }
-
-    ORDER_ITEMS {
-        bigint id PK
-        bigint order_id FK
-        bigint product_id FK
-        int qty
-        decimal unit_price
-        decimal subtotal
-    }
-
-    ORDER_APPROVALS {
-        bigint id PK
-        bigint order_id FK
-        bigint verified_by FK
-        string decision
-        text admin_notes
-        timestamp verified_at
-    }
-
-    SHIPMENTS {
-        bigint id PK
-        bigint order_id FK
-        bigint assigned_by FK
-        bigint courier_id FK
-        string vehicle_type
-        text handling_notes
-        string delivery_status
-        string recipient_received_by
-        string delivery_proof_path
-        timestamp delivered_at
-    }
-
-    WARRANTY_CLAIMS {
-        bigint id PK
-        bigint order_item_id FK
-        bigint user_id FK
-        bigint reviewed_by FK
-        string issue_type
-        string proof_url
-        text description
-        string claim_status
-        string resolution
-        text admin_response
-        timestamp resolved_at
-    }
-```
+## 7. ERD
 
 ![ERD ExoticVault](docs/erd-exoticvault.png)
 
-Kalau butuh gambar buat laporan, tinggal ambil `docs/erd-exoticvault.png` (PNG, background putih) atau `docs/erd-exoticvault.svg` (vektor, tidak pecah saat di-zoom). Sumber Mermaid-nya ada di blok di atas, jadi kalau skema berubah, edit blok itu lalu render ulang.
+Diagram di atas dibagi jadi tiga kelompok
 
-> Catatan: `orders`, `order_items`, `order_approvals`, `shipments`, dan `warranty_claims` di ERD masih rancangan. Migrasinya baru ada untuk `roles`, `users`, `categories`, `suppliers`, `products`, dan `restocks`.
+| Kelompok | Tabel | Isi |
+| --- | --- | --- |
+| Autentikasi & Peran | `roles`, `users` | Role pengguna dan akun yang login |
+| Data Master (M1-M3) | `categories`, `suppliers`, `products` | Data inti yang dipakai transaksi |
+| Transaksi (T1-T5) | `orders`, `order_items`, `order_approvals`, `restocks`, `shipments`, `warranty_claims` | Semua proses bisnis dari checkout sampai klaim garansi |
 
-Aturan yang dipegang di database:
+Cara baca diagramnya
 
-- Foreign key yang sudah ada (`products` → `categories`/`suppliers`, `restocks` → `suppliers`/`products`/`users`) memakai `onDelete('restrict')`, jadi data master yang sudah dipakai transaksi tidak bisa dihapus sembarangan.
-- Kalau tetap dicoba hapus, aplikasi menangkap `QueryException` kode `23503` dan menampilkan flash error yang jelas — bukan halaman 500.
+- **PK** = primary key, **FK** = foreign key, **UK** = unique key
+- Arah panah artinya **satu ke banyak**, contohnya satu `supplier` punya banyak `products`, satu `order` punya banyak `order_items`
+- Nama kolom penghubung kelihatan langsung di tabel tujuan, misalnya `products.supplier_id` dan `restocks.product_id`
 
-## Pembagian Tugas Tim (Lampiran B)
+Relasi utamanya
+
+| Dari | Ke | Arti |
+| --- | --- | --- |
+| `roles` | `users` | Satu role dipakai banyak user |
+| `users` | `orders` | Customer bikin pesanan |
+| `orders` | `order_items` | Satu pesanan isinya banyak item |
+| `products` | `order_items` | Produk bisa muncul di banyak item pesanan |
+| `categories` | `products` | Satu kategori ngelompokin banyak produk |
+| `suppliers` | `products` | Satu supplier masok banyak produk |
+| `suppliers` | `restocks` | Satu supplier ngirim banyak batch restock |
+| `products` | `restocks` | Stok satu produk bisa nambah lewat banyak restock |
+| `users` | `restocks` | Admin nyatet barang masuk (`received_by`) |
+| `orders` | `order_approvals` | Verifikasi pembayaran per pesanan |
+| `users` | `order_approvals` | Admin yang verifikasi (`verified_by`) |
+| `orders` | `shipments` | Pesanan dikirim lewat penugasan kurir |
+| `users` | `shipments` | Admin pembuat tugas (`assigned_by`) dan kurir (`courier_id`) |
+| `order_items` | `warranty_claims` | Klaim garansi nunjuk item pesanan tertentu |
+| `users` | `warranty_claims` | Customer pengaju klaim dan admin peninjau (`reviewed_by`) |
+
+> Catatan: `orders`, `order_items`, `order_approvals`, `shipments`, dan `warranty_claims` di ERD masih rancangan
+> Migrasinya baru ada buat `roles`, `users`, `categories`, `suppliers`, `products`, dan `restocks`
+
+Aturan yang dipegang di database
+
+- Foreign key yang udah ada (`products` ke `categories`/`suppliers`, `restocks` ke `suppliers`/`products`/`users`) pakai `onDelete('restrict')`, jadi data master yang udah dipakai transaksi nggak bisa dihapus sembarangan
+- Kalau penghapusan tetap dicoba, aplikasi nangkep `QueryException` kode `23503` dan nampilin flash error yang jelas, bukan halaman 500
+
+Sumber diagram ada di `docs/erd-exoticvault.dot` (Graphviz)
+Hasil render tersedia sebagai `docs/erd-exoticvault.png` dan `docs/erd-exoticvault.svg`
+
+## 8. Pembagian Tugas (Lampiran B)
 
 | Anggota | Peran | Modul Utama | Deliverable Kunci |
 | --- | --- | --- | --- |
@@ -231,39 +179,316 @@ Aturan yang dipegang di database:
 | Anggota 3 | Operations, Logistics & Docs Lead | M3 Suppliers, T3 Restock | CRUD supplier, form restock + stok otomatis, README & ERD, feature test RBAC/validasi/stok |
 | Anggota 4 | Courier Dispatch, Post-Sales & Analytics Lead | T4 Shipments, T5 Warranty, Report | Penugasan kurir, workflow status pengiriman, klaim DOA, laporan rekap Query Builder |
 
-## Cara Menjalankan (Docker, disarankan)
+## 9. Bagian Kode yang Penting
 
-Yang perlu ada dulu: Docker Desktop / Docker Engine + Docker Compose.
+Bagian ini ngejelasin cara kerja kode M3 dan T3 langkah demi langkah, termasuk alasan kenapa ditulis begitu
+Komentar singkatnya juga ada langsung di file masing-masing
+
+### 9.1 Peta file Role 3
+
+| File | Isinya | Tugas |
+| --- | --- | --- |
+| `app/Http/Controllers/Admin/SupplierController.php` | Controller supplier | Ngatur daftar, form, simpan, detail, edit, update, dan hapus supplier |
+| `app/Http/Controllers/Admin/RestockController.php` | Controller restock | Ngatur daftar barang masuk, form restock, simpan transaksi, dan detail restock |
+| `app/Http/Requests/Admin/SupplierRequest.php` | Validasi supplier | Ngecek input supplier sebelum masuk database |
+| `app/Http/Requests/Admin/RestockRequest.php` | Validasi restock | Ngecek input restock, termasuk kecocokan supplier dan produk |
+| `app/Models/Supplier.php` | Model supplier | Nyimpen daftar kolom yang boleh diisi dan relasi ke produk/restock |
+| `app/Models/Restock.php` | Model restock | Sama kayak supplier, plus pengaturan tipe data biaya dan tanggal |
+| `database/migrations/2026_12_05_083424_create_restocks_table.php` | Struktur tabel `restocks` | Bikin tabel beserta foreign key-nya |
+| `tests/Feature/RoleAccessTest.php` | Tes RBAC | Buktiin role yang salah beneran dapat 403 |
+| `tests/Feature/SupplierCrudTest.php` | Tes supplier | Buktiin validasi dan aturan hapus supplier jalan |
+| `tests/Feature/RestockManagementTest.php` | Tes restock | Buktiin stok nambah dan status produk ikut berubah |
+
+Alur besarnya selalu sama, **route** manggil **controller**, controller pakai **FormRequest** buat validasi, lalu **model** nyimpen ke database, dan hasilnya dikirim balik ke **Blade view**
+
+### 9.2 CRUD supplier, method per method
+
+Route supplier dibikin dengan satu baris
+
+```php
+Route::resource('suppliers', SupplierController::class);
+```
+
+Satu baris itu otomatis bikin tujuh route, `index`, `create`, `store`, `show`, `edit`, `update`, dan `destroy`
+Jadi kita nggak perlu nulis tujuh route manual
+
+**`index()`: daftar supplier**
+
+```php
+$query = Supplier::withCount(['products', 'restocks']);
+
+if ($request->filled('search')) {
+    $term = '%'.mb_strtolower(trim((string) $request->input('search'))).'%';
+
+    $query->where(function ($query) use ($term) {
+        $query->whereRaw('LOWER(name) LIKE ?', [$term])
+            ->orWhereRaw('LOWER(contact_person) LIKE ?', [$term])
+            ->orWhereRaw('LOWER(city) LIKE ?', [$term])
+            ->orWhereRaw("LOWER(COALESCE(specialty, '')) LIKE ?", [$term]);
+    });
+}
+
+$suppliers = $query->orderBy('name')->paginate(10)->withQueryString();
+```
+
+Penjelasan baris per baris
+
+- `Supplier::withCount(['products', 'restocks'])` nyiapin query supplier sekaligus ngitung berapa produk dan berapa restock yang dimiliki tiap supplier, jadi hasil hitungannya bisa dipakai di tampilan tanpa query tambahan di dalam loop
+- `$request->filled('search')` ngecek apakah kolom pencarian diisi, kalau kosong semua supplier ditampilin
+- `$term = '%'...'%'` mbungkus kata kunci pakai `%`, tanda "apa aja sebelum dan sesudah", jadi nyari `gecko` tetap nemu `Surabaya Gecko Farm`
+- `mb_strtolower(trim(...))` ngehapus spasi di ujung kata kunci dan ngecilin hurufnya, biar `Gecko`, `gecko`, dan `GECKO` dianggap sama
+- `where(function ...)` ngelompokin beberapa kondisi `orWhere` dalam satu tanda kurung, tanpa ini kondisi `OR` bisa bocor dan ngembaliin data yang salah
+- `LOWER(name) LIKE ?` mbandingin kolom dalam huruf kecil, `COALESCE(specialty, '')` ngganti `specialty` yang `NULL` jadi string kosong biar perbandingan tetap aman
+- `orderBy('name')` ngurutin hasil sesuai nama supplier
+- `paginate(10)` mbatesin 10 baris per halaman
+- `withQueryString()` bikin kata kunci pencarian tetap nempel saat pindah ke halaman berikutnya, tanpa ini halaman 2 bakal balik nampilin semua data
+
+**`store()`: simpan supplier baru**
+
+```php
+Supplier::create($request->validated());
+```
+
+`$request->validated()` cuma ngambil data yang lolos aturan validasi
+`Supplier::create()` lalu ngisi kolom sesuai daftar `$fillable` di model
+Kolom yang nggak ada di `$fillable` nggak bakal masuk, jadi input liar dari luar form nggak bisa ikut kesimpen
+
+**`show()`: detail supplier**
+
+```php
+$supplier->loadCount(['products', 'restocks']);
+$products = $supplier->products()->with('category')->orderBy('name')->get();
+$restocks = $supplier->restocks()->with('product')->latest('restocked_at')->limit(20)->get();
+```
+
+Halaman detail nampilin jumlah produk dan restock, daftar produk yang dipasok beserta kategorinya, dan 20 restock terakhir
+`with('category')` dan `with('product')` ngambil relasi sekaligus biar nggak terjadi query berulang di dalam loop
+
+**`update()`: simpan perubahan**
+
+```php
+$supplier->update($request->validated());
+```
+
+Sama kayak `store()`, tapi data yang diubah adalah supplier yang udah ada
+`SupplierRequest` otomatis ngeabaikan nama supplier itu sendiri saat ngecek keunikan, jadi nyimpen ulang tanpa ganti nama nggak dianggap duplikat
+
+**`destroy()`: hapus supplier**
+
+```php
+try {
+    $supplier->delete();
+
+    return redirect()
+        ->route('admin.suppliers.index')
+        ->with('success', 'Data breeder / supplier berhasil dihapus.');
+} catch (QueryException $exception) {
+    if ($this->isForeignKeyViolation($exception)) {
+        return redirect()
+            ->route('admin.suppliers.index')
+            ->with('error', 'Supplier tidak dapat dihapus karena masih terhubung dengan produk atau riwayat restock.');
+    }
+
+    throw $exception;
+}
+```
+
+Penjelasannya
+
+- `$supplier->delete()` minta database ngehapus satu baris supplier
+- Kalau supplier masih dipakai `products` atau `restocks`, database nolak karena foreign key pakai `onDelete('restrict')`, lalu Laravel ngelempar `QueryException`
+- `catch (QueryException $exception)` nangkep error itu, kalau kodenya `23503` (kode *foreign key violation* PostgreSQL), admin dibalikin ke daftar supplier dengan flash message yang jelas
+- Kalau error-nya bukan soal foreign key, `throw $exception` nerusin error biar masalah lain nggak ikut kesembunyiin
+
+**`isForeignKeyViolation()`: penerjemah kode error**
+
+```php
+return $exception->getCode() === '23503'
+    || str_contains(strtolower($exception->getMessage()), 'foreign key constraint');
+```
+
+PostgreSQL pakai kode `23503`
+SQLite, yang dipakai saat test, laporin masalah yang sama lewat teks `foreign key constraint`
+Dua pengecekan ini bikin perilakunya sama di database asli dan di test
+
+### 9.3 Restock: dari form sampai stok bertambah
+
+Route restock cuma buka empat aksi
+
+```php
+Route::resource('restocks', RestockController::class)->only(['index', 'create', 'store', 'show']);
+```
+
+Restock sengaja nggak punya `edit`, `update`, atau `destroy`
+Catatan barang masuk itu riwayat, jadi kalau ada kesalahan lebih aman dicatat sebagai koreksi baru daripada diubah atau dihapus
+
+**Langkah 1: `create()` nyiapin pilihan**
+
+```php
+$suppliers = Supplier::with(['products' => fn ($query) => $query->orderBy('name')])
+    ->orderBy('name')
+    ->get();
+
+$products = Product::with('supplier')->orderBy('name')->get();
+```
+
+Halaman form butuh dua daftar, supplier beserta produknya, dan semua produk sebagai cadangan
+`with([...])` memuat produk milik tiap supplier sekaligus, jadi dropdown bisa langsung tahu produk mana yang cocok sama supplier mana
+
+**Langkah 2: `store()` nyiapin data**
+
+```php
+$data = $request->validated();
+$data['received_by'] = auth()->id();
+$data['restocked_at'] = $data['restocked_at'] ?? now();
+```
+
+`received_by` nggak diambil dari form, tapi dari user yang sedang login
+Ini ncegah orang ngaku-ngaku sebagai admin lain
+Kalau tanggal barang masuk dikosongin, sistem pakai waktu sekarang
+
+**Langkah 3: semua perubahan dibungkus transaksi**
+
+```php
+$restock = DB::transaction(function () use ($data) {
+    $restock = Restock::create($data);
+
+    $product = Product::whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
+    $product->stock += $data['qty_added'];
+
+    if ($product->status === 'out_of_stock' && $product->stock > 0) {
+        $product->status = 'available';
+    }
+
+    $product->save();
+
+    return $restock;
+});
+```
+
+Yang terjadi di dalam `DB::transaction()`
+
+1. `Restock::create($data)` nyatet barang masuk ke tabel `restocks`
+2. `Product::whereKey(...)->lockForUpdate()->firstOrFail()` ngambil produk yang dipilih dan ngunci barisnya sampai transaksi selesai, ini kayak naruh tanda "sedang dipakai" di pintu gudang biar dua admin yang restock barengan nggak saling nimpa stok
+3. `$product->stock += $data['qty_added']` nambah stok sesuai jumlah barang masuk
+4. Kalau status produk `out_of_stock` dan stoknya sekarang lebih dari 0, status diubah jadi `available`
+5. `$product->save()` nyimpen perubahan stok dan status
+
+Kalau salah satu langkah gagal, seluruh transaksi dibatalin
+Restock nggak tercatat dan stok nggak berubah, jadi nggak ada data setengah jadi
+
+**Langkah 4: `index()` dan `show()` nampilin riwayat**
+
+`index()` nampilin daftar restock dengan filter supplier, produk, dan rentang tanggal
+`show()` nampilin satu restock beserta supplier, produk, kategori, dan admin yang nerima
+
+### 9.4 Validasi restock: dua lapis pengaman
+
+Aturan dasarnya ada di `RestockRequest::rules()`
+
+```php
+'supplier_id' => ['required', 'exists:suppliers,id'],
+'product_id' => ['required', 'exists:products,id'],
+'qty_added' => ['required', 'integer', 'min:1'],
+'unit_cost' => ['required', 'numeric', 'min:0'],
+'batch_notes' => ['nullable', 'string', 'max:1000'],
+'restocked_at' => ['nullable', 'date'],
+```
+
+Artinya supplier dan produk wajib dipilih dan harus beneran ada di database, jumlah minimal 1, biaya satuan nggak boleh negatif, catatan boleh kosong, dan tanggal boleh kosong
+
+Lalu ada pengecekan tambahan
+
+```php
+$validator->after(function (Validator $validator) {
+    $product = Product::find($this->input('product_id'));
+
+    if ($product && (int) $product->supplier_id !== (int) $this->input('supplier_id')) {
+        $validator->errors()->add(
+            'product_id',
+            'Produk yang dipilih bukan berasal dari supplier yang dipilih.'
+        );
+    }
+});
+```
+
+`exists` cuma mastiin supplier dan produk ada, tapi belum tentu keduanya berpasangan
+Pengecekan ini mastiin produk yang di-restock memang berasal dari supplier yang dipilih
+Tanpa ini, admin bisa nyatet restock ikan dari supplier yang sebenarnya masok reptil
+
+### 9.5 Model dan migration
+
+`Supplier` nyimpen `$fillable` berisi `name`, `contact_person`, `phone`, `city`, dan `specialty`
+Relasinya
+
+```php
+public function products(): HasMany
+{
+    return $this->hasMany(Product::class);
+}
+
+public function restocks(): HasMany
+{
+    return $this->hasMany(Restock::class);
+}
+```
+
+`Restock` punya `$fillable` buat kolom transaksi, `casts()` biar `unit_cost` selalu decimal dua angka dan `restocked_at` jadi objek tanggal, serta relasi `belongsTo` ke `supplier`, `product`, dan `user` lewat `received_by`
+
+Migration `restocks` bikin kolom sesuai briefing, lalu nyambungin foreign key
+
+```php
+$table->foreignId('supplier_id')->constrained('suppliers')->onDelete('restrict');
+$table->foreignId('product_id')->constrained('products')->onDelete('restrict');
+$table->foreignId('received_by')->constrained('users')->onDelete('restrict');
+```
+
+`onDelete('restrict')` itu alasan kenapa supplier atau produk yang udah punya riwayat restock nggak bisa dihapus
+Database ikut jaga integritas data, bukan cuma kode aplikasi
+
+### 9.6 Test sebagai bukti
+
+| File test | Yang dibuktiin |
+| --- | --- |
+| `RoleAccessTest` | Guest diarahin ke login, customer dan courier dapat 403 di route admin, admin bisa buka semuanya |
+| `SupplierCrudTest` | Supplier bisa dibikin, field wajib ditolak kalau kosong, nama nggak boleh dobel, update jalan, dan supplier yang dipakai produk/restock nggak bisa dihapus |
+| `RestockManagementTest` | Restock nambah stok, ngubah `out_of_stock` jadi `available`, nggak ngubah `quarantine`, dan nolak produk dari supplier yang salah |
+
+Test ini yang bikin perubahan kode bisa dicek ulang tanpa harus klik manual di browser
+
+## 10. Instalasi dengan Docker
+
+Prasyarat: Docker Desktop / Docker Engine dan Docker Compose
 
 ```bash
-# 1. Clone repo, lalu pindah ke branch develop
+# 1. Clone repository & pilih branch develop
 git clone https://github.com/han7548/exoticvault-uas.git
 cd exoticvault-uas
 git checkout develop
 
-# 2. Siapkan file environment
+# 2. File environment
 cp .env.example .env
 
 # 3. Build & nyalakan container
 docker compose up -d --build
 
-# 4. Install dependency, generate key, isi database
+# 4. Dependency, application key, dan database
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate:fresh --seed
 docker compose exec app php artisan storage:link
 ```
 
-Setelah itu buka **http://localhost:8080**.
+Aplikasi jalan di **http://localhost:8080**
 
-> Kalau port `5433` sudah dipakai PostgreSQL lain di laptopmu, ganti mapping port di `compose.yaml` (misalnya jadi `5544:5432`) lalu sesuaikan `DB_PORT` di `.env`.
+> Kalau port `5433` udah dipakai PostgreSQL lain di laptop, mapping port di `compose.yaml` bisa diganti, misalnya jadi `5544:5432`, dan `DB_PORT` di `.env` disesuaikan
 
-## Cara Menjalankan Tanpa Docker
+## 11. Instalasi Tanpa Docker
 
-Yang perlu ada: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`; Composer; Node.js >= 18; PostgreSQL 16.
+Prasyarat: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`, Composer, Node.js >= 18, dan PostgreSQL 16
 
 ```bash
-# 1. Clone repo
+# 1. Clone repository
 git clone https://github.com/han7548/exoticvault-uas.git
 cd exoticvault-uas
 git checkout develop
@@ -273,7 +498,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 
-# 3. Sesuaikan koneksi database di .env
+# 3. Konfigurasi database di .env
 # DB_CONNECTION=pgsql
 # DB_HOST=127.0.0.1
 # DB_PORT=5432
@@ -289,13 +514,15 @@ php artisan storage:link
 npm install
 npm run build
 
-# 6. Jalankan server
+# 6. Server lokal
 php artisan serve
 ```
 
-Buka **http://127.0.0.1:8000**.
+Alamat aplikasi: **http://127.0.0.1:8000**
 
-## Akun Seeder
+## 12. Akun Seeder
+
+Semua akun pakai password `password`
 
 | Peran | Email | Password |
 | --- | --- | --- |
@@ -303,7 +530,7 @@ Buka **http://127.0.0.1:8000**.
 | Customer | `customer@exoticvault.test` | `password` |
 | Courier | `kurir@exoticvault.test` | `password` |
 
-## Testing
+## 13. Pengujian
 
 ```bash
 # Semua test
@@ -314,32 +541,28 @@ php artisan test --compact tests/Feature/RoleAccessTest.php
 php artisan test --compact tests/Feature/SupplierCrudTest.php
 php artisan test --compact tests/Feature/RestockManagementTest.php
 
-# Rapikan format kode
+# Format kode
 vendor/bin/pint --dirty --format agent
 ```
 
-Yang dicek di test Role 3:
+Yang dicek di test Role 3
 
-- **RBAC**: guest dilempar ke login; customer dan courier dapat **403** di semua route admin yang sudah ada (products, suppliers, restocks), termasuk kalau coba POST.
-- **Validasi CRUD supplier**: field wajib, nama tidak boleh dobel, update, dan hapus.
-- **Foreign key**: supplier yang masih dipakai produk **atau** riwayat restock tidak bisa dihapus, dan muncul flash error yang jelas (bukan halaman 500).
-- **Transaksi restock**: stok bertambah, status `out_of_stock` berubah jadi `available`, status `quarantine` tetap, dan produk harus berasal dari supplier yang dipilih.
+- **RBAC**: guest dilempar ke login, customer dan courier dapat **403** di semua route admin yang udah ada (products, suppliers, restocks), termasuk saat nyoba POST
+- **Validasi CRUD supplier**: field wajib, nama nggak boleh dobel, update, dan hapus
+- **Foreign key**: supplier yang masih dipakai produk **atau** riwayat restock nggak bisa dihapus, dan muncul flash error yang jelas, bukan halaman 500
+- **Transaksi restock**: stok nambah, status `out_of_stock` berubah jadi `available`, status `quarantine` tetap, dan produk harus berasal dari supplier yang dipilih
 
-## Alur Git Tim
+## 14. Alur Git Tim
 
 ```bash
 git checkout develop
 git pull origin develop
 git checkout -b feat/nama-fitur develop
-# ... kerjakan fiturnya ...
+# ... perubahan fitur ...
 git push -u origin feat/nama-fitur
-# Ajukan Pull Request ke develop (bukan main)
+# Pull Request ke develop (bukan main)
 ```
 
-- `main` isinya kode produksi dan diproteksi.
-- `develop` jadi tempat integrasi semua fitur.
-- Setiap PR ke `develop` minimal butuh 1 review dari Ketua Tim atau Anggota 4.
-
-## Lisensi
-
-Proyek ini dibuat untuk keperluan UAS Pemrograman Web (Framework).
+- `main` isinya kode produksi dan diproteksi
+- `develop` jadi tempat integrasi semua fitur
+- Setiap PR ke `develop` minimal butuh 1 review dari Ketua Tim atau Anggota 4

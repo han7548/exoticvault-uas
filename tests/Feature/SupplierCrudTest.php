@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+// Tes CRUD supplier: validasi, update, dan aturan hapus.
 class SupplierCrudTest extends TestCase
 {
     use RefreshDatabase;
@@ -21,6 +22,7 @@ class SupplierCrudTest extends TestCase
     {
         parent::setUp();
 
+        // Siapin admin sekali, dipakai di semua test.
         $this->admin = User::factory()->create([
             'role_id' => Role::where('name', 'admin')->value('id'),
         ]);
@@ -30,6 +32,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_admin_can_create_supplier(): void
     {
+        // Admin isi form supplier baru: datanya harus masuk ke database.
         $response = $this->post(route('admin.suppliers.store'), [
             'name' => 'Borneo Predator Farm',
             'contact_person' => 'Andi Saputra',
@@ -49,6 +52,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_supplier_requires_mandatory_fields(): void
     {
+        // Form kosong: semua field wajib harus muncul di error.
         $response = $this->post(route('admin.suppliers.store'), []);
 
         $response->assertSessionHasErrors(['name', 'contact_person', 'phone', 'city']);
@@ -57,6 +61,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_supplier_name_must_be_unique(): void
     {
+        // Nama supplier nggak boleh dobel.
         $this->makeSupplier();
 
         $response = $this->post(route('admin.suppliers.store'), [
@@ -72,6 +77,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_admin_can_update_supplier(): void
     {
+        // Data supplier yang ada bisa diubah, misalnya kota dan kontaknya.
         $supplier = $this->makeSupplier();
 
         $response = $this->put(route('admin.suppliers.update', $supplier), [
@@ -93,6 +99,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_supplier_used_by_product_cannot_be_deleted(): void
     {
+        // Supplier yang masih dipakai produk harus ditolak saat dihapus.
         $supplier = $this->makeSupplier();
         $this->makeProduct($supplier);
 
@@ -105,6 +112,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_supplier_used_by_restock_cannot_be_deleted(): void
     {
+        // Supplier yang punya riwayat restock juga harus ditolak.
         $supplier = $this->makeSupplier();
         $product = $this->makeProduct($supplier);
 
@@ -126,6 +134,7 @@ class SupplierCrudTest extends TestCase
 
     public function test_unused_supplier_can_be_deleted(): void
     {
+        // Supplier yang belum dipakai tetap bisa dihapus.
         $supplier = $this->makeSupplier();
 
         $response = $this->delete(route('admin.suppliers.destroy', $supplier));
@@ -137,6 +146,7 @@ class SupplierCrudTest extends TestCase
 
     private function makeSupplier(array $overrides = []): Supplier
     {
+        // Bikin supplier contoh, bisa ditimpa sebagian lewat $overrides.
         return Supplier::create(array_merge([
             'name' => 'Surabaya Gecko Farm',
             'contact_person' => 'Hendra Wijaya',
@@ -148,6 +158,7 @@ class SupplierCrudTest extends TestCase
 
     private function makeProduct(Supplier $supplier): Product
     {
+        // Bikin kategori + produk contoh yang terhubung ke supplier.
         $category = Category::create([
             'name' => 'Geckos & Lizards',
             'slug' => 'geckos-lizards',

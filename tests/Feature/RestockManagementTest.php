@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+// Tes transaksi restock: stok nambah, status berubah, dan validasi supplier-produk.
 class RestockManagementTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,6 +25,7 @@ class RestockManagementTest extends TestCase
     {
         parent::setUp();
 
+        // Siapin admin, kategori, supplier, dan produk stok kosong.
         $this->admin = User::factory()->create([
             'role_id' => Role::where('name', 'admin')->value('id'),
         ]);
@@ -58,6 +60,7 @@ class RestockManagementTest extends TestCase
 
     public function test_admin_can_record_restock_and_stock_is_incremented(): void
     {
+        // Restock 15 ekor: stok harus naik dan status jadi available.
         $response = $this->post(route('admin.restocks.store'), [
             'supplier_id' => $this->supplier->id,
             'product_id' => $this->product->id,
@@ -85,6 +88,7 @@ class RestockManagementTest extends TestCase
 
     public function test_restock_requires_product_from_selected_supplier(): void
     {
+        // Produk dari supplier lain harus ditolak, stok tetap 0.
         $otherSupplier = Supplier::create([
             'name' => 'Kalimantan Channa Breeder',
             'contact_person' => 'Rudi',
@@ -107,6 +111,7 @@ class RestockManagementTest extends TestCase
 
     public function test_restock_quantity_must_be_at_least_one(): void
     {
+        // Jumlah 0 nggak masuk akal buat barang masuk.
         $response = $this->post(route('admin.restocks.store'), [
             'supplier_id' => $this->supplier->id,
             'product_id' => $this->product->id,
@@ -120,6 +125,7 @@ class RestockManagementTest extends TestCase
 
     public function test_restock_requires_unit_cost(): void
     {
+        // Harga satuan wajib diisi buat catatan pengeluaran.
         $response = $this->post(route('admin.restocks.store'), [
             'supplier_id' => $this->supplier->id,
             'product_id' => $this->product->id,
@@ -132,6 +138,7 @@ class RestockManagementTest extends TestCase
 
     public function test_restock_does_not_change_quarantine_status(): void
     {
+        // Produk karantina tetap karantina walau stoknya nambah.
         $this->product->update(['stock' => 3, 'status' => 'quarantine']);
 
         $response = $this->post(route('admin.restocks.store'), [
