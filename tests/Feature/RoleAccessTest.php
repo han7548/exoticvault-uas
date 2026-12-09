@@ -11,42 +11,60 @@ class RoleAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-    }
+    /**
+     * Seluruh route baca admin yang sudah tersedia di branch develop.
+     *
+     * @var list<string>
+     */
+    private const ADMIN_READ_ROUTES = [
+        'admin.products.index',
+        'admin.products.create',
+        'admin.suppliers.index',
+        'admin.suppliers.create',
+        'admin.restocks.index',
+        'admin.restocks.create',
+    ];
 
     public function test_guest_is_redirected_to_login_from_admin_routes(): void
     {
-        $this->get(route('admin.suppliers.index'))->assertRedirect(route('login'));
-        $this->get(route('admin.restocks.index'))->assertRedirect(route('login'));
+        foreach (self::ADMIN_READ_ROUTES as $routeName) {
+            $this->get(route($routeName))->assertRedirect(route('login'));
+        }
     }
 
-    public function test_customer_cannot_access_supplier_management(): void
+    public function test_customer_cannot_access_admin_modules(): void
     {
         $customer = $this->userWithRole('customer');
 
-        $this->actingAs($customer)->get(route('admin.suppliers.index'))->assertForbidden();
+        foreach (self::ADMIN_READ_ROUTES as $routeName) {
+            $this->actingAs($customer)->get(route($routeName))->assertForbidden();
+        }
+
+        $this->actingAs($customer)->post(route('admin.products.store'), [])->assertForbidden();
         $this->actingAs($customer)->post(route('admin.suppliers.store'), [])->assertForbidden();
+        $this->actingAs($customer)->post(route('admin.restocks.store'), [])->assertForbidden();
     }
 
-    public function test_courier_cannot_access_restock_management(): void
+    public function test_courier_cannot_access_admin_modules(): void
     {
         $courier = $this->userWithRole('courier');
 
-        $this->actingAs($courier)->get(route('admin.restocks.index'))->assertForbidden();
+        foreach (self::ADMIN_READ_ROUTES as $routeName) {
+            $this->actingAs($courier)->get(route($routeName))->assertForbidden();
+        }
+
+        $this->actingAs($courier)->post(route('admin.products.store'), [])->assertForbidden();
+        $this->actingAs($courier)->post(route('admin.suppliers.store'), [])->assertForbidden();
         $this->actingAs($courier)->post(route('admin.restocks.store'), [])->assertForbidden();
     }
 
-    public function test_admin_can_access_supplier_and_restock_management(): void
+    public function test_admin_can_access_every_existing_admin_module(): void
     {
         $admin = $this->userWithRole('admin');
 
-        $this->actingAs($admin)->get(route('admin.suppliers.index'))->assertOk();
-        $this->actingAs($admin)->get(route('admin.suppliers.create'))->assertOk();
-        $this->actingAs($admin)->get(route('admin.restocks.index'))->assertOk();
-        $this->actingAs($admin)->get(route('admin.restocks.create'))->assertOk();
+        foreach (self::ADMIN_READ_ROUTES as $routeName) {
+            $this->actingAs($admin)->get(route($routeName))->assertOk();
+        }
     }
 
     private function userWithRole(string $role): User

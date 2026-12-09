@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Restock;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\User;
@@ -94,6 +95,27 @@ class SupplierCrudTest extends TestCase
     {
         $supplier = $this->makeSupplier();
         $this->makeProduct($supplier);
+
+        $response = $this->delete(route('admin.suppliers.destroy', $supplier));
+
+        $response->assertRedirect(route('admin.suppliers.index'));
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('suppliers', ['id' => $supplier->id]);
+    }
+
+    public function test_supplier_used_by_restock_cannot_be_deleted(): void
+    {
+        $supplier = $this->makeSupplier();
+        $product = $this->makeProduct($supplier);
+
+        Restock::create([
+            'supplier_id' => $supplier->id,
+            'product_id' => $product->id,
+            'received_by' => $this->admin->id,
+            'qty_added' => 5,
+            'unit_cost' => 100000,
+            'restocked_at' => now(),
+        ]);
 
         $response = $this->delete(route('admin.suppliers.destroy', $supplier));
 
