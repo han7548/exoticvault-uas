@@ -9,7 +9,7 @@ Ada cek kesiapan dan karantina, pengemasan khusus, kurir yang paham handling sat
 
 Semua peran, admin, customer, dan kurir, pakai satu aplikasi yang sama
 Admin ngurus data master dan transaksi, customer belanja dan klaim garansi, kurir nganter pesanan
-Hak akses tiap peran dijaga di sisi server, jadi bukan cuma menu yang disembunyiin
+Hak akses tiap peran dijaga ketat, jadi bukan cuma menu yang disembunyiin
 
 ## Daftar Isi
 
@@ -56,15 +56,15 @@ Fitur utamanya
 
 ## 3. Alur Bisnis
 
-1. **Guest** buka katalog publik, cari atau filter kategori, lalu daftar akun sebagai `customer`
+1. **Guest** buka katalog publik, cari atau filter kategori, lalu daftar akun sebagai customer
 2. **Customer** checkout beberapa item sekaligus, isi alamat kirim dan nomor telepon, lalu upload bukti transfer
    Stok produk langsung berkurang buat nahan barang
 3. **Admin** cek bukti bayar dan kesiapan satwa, lalu pilih **Approve** atau **Reject**
    Kalau ditolak, stok dikembalikan
 4. Kalau stok menipis, **Admin** nyatet barang masuk dari breeder atau supplier
-   Stok produk otomatis nambah, dan status `out_of_stock` berubah jadi `available` kalau stoknya udah ada
-5. Pesanan yang udah `approved` dikemas sesuai jenis barang, kantong oksigen buat ikan, *heat pack* buat reptil, lalu ditugasin ke **Kurir**
-6. **Kurir** lihat daftar tugas antar miliknya dan ngubah status pengiriman dari `picked_up` ke `in_transit` lalu `delivered`
+   Stok produk otomatis nambah, dan status barang habis berubah jadi tersedia
+5. Pesanan yang udah disetujui dikemas sesuai jenis barang, kantong oksigen buat ikan, *heat pack* buat reptil, lalu ditugasin ke **Kurir**
+6. **Kurir** lihat daftar tugas antar miliknya dan ngubah status pengiriman dari diambil, dalam perjalanan, lalu diterima
 7. Kalau satwa mati atau rusak saat tiba (DOA), **Customer** ajukan klaim pakai bukti foto atau video unboxing, lalu **Admin** mutusin hasil klaimnya
 
 ## 4. Teknologi
@@ -109,7 +109,7 @@ Keterangan: **C** = Create, **R** = Read, **U** = Update, **D** = Delete, **-** 
 | T5 Warranty Claims | - | CR (milik sendiri) | - | RU |
 | Query Builder Recap Report | - | - | - | R |
 
-Hak akses dicek di server lewat middleware role
+Hak akses dicek otomatis oleh sistem
 Kalau udah login tapi salah peran, hasilnya **403**, bukan cuma tombol yang disembunyiin
 Data milik orang lain juga dicek, jadi customer nggak bisa buka pesanan user lain dan kurir nggak bisa buka tugas kurir lain
 
@@ -129,13 +129,12 @@ Cara baca diagramnya
 
 - **PK** = primary key, **FK** = foreign key, **UK** = unique key
 - Arah panah artinya **satu ke banyak**, contohnya satu supplier punya banyak produk, satu pesanan punya banyak item
-- Nama kolom penghubung kelihatan langsung di tabel tujuan, misalnya `products.supplier_id` dan `restocks.product_id`
+- Garis penghubung menunjukkan data yang saling terhubung
 
 Data master yang udah dipakai transaksi nggak bisa dihapus sembarangan
-Database menolak lewat foreign key, lalu aplikasi nampilin pesan error yang jelas, bukan halaman 500
+Sistem menolaknya dan menampilkan pesan yang jelas, bukan halaman error
 
-> Catatan: `orders`, `order_items`, `order_approvals`, `shipments`, dan `warranty_claims` di ERD masih rancangan
-> Migrasinya baru ada buat `roles`, `users`, `categories`, `suppliers`, `products`, dan `restocks`
+> Catatan: sebagian tabel transaksi di ERD masih tahap rancangan dan belum dipakai di aplikasi
 
 Diagram tersedia dalam bentuk gambar di `docs/erd-exoticvault.png`
 
