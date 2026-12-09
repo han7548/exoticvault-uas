@@ -2,8 +2,6 @@
 
 **Toko online satwa eksotis & ikan predator, dari katalog sampai garansi DOA**
 
-README ini peta singkat projek: apa yang dibangun, siapa saja penggunanya, bagaimana alurnya, dan cara menjalankannya
-
 ExoticVault itu aplikasi web buat toko satwa eksotis dan ikan predator
 Isinya mulai dari katalog leopard gecko, ball python, channa, peacock bass, enclosure, sampai pakan
 Karena barangnya kebanyakan makhluk hidup, alurnya bukan cuma pilih barang lalu bayar
