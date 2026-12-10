@@ -3,11 +3,11 @@
 **Toko online satwa eksotis & ikan predator, dari katalog sampai garansi DOA**
 
 # ANU IDK WHY CONTRIB YANG NONGOL CUMA HEDI AJA SMH. SEMUA KONTRIB KOK SESUAI PART MASING MASING
-HANA - Infrastruktur, RBAC, M1 & T1
-HEDI - Frontend Layout, Katalog Guest, Dashboard Role, M2 & T2
-NAFI - M3 Suppliers, T3 Restock, Dokumentasi (README & ERD), & Testing
-FAREL - T4 Pengiriman Kurir, T5 Klaim Garansi DOA, & Laporan Query Builder
--han
+- HANA - Infrastruktur, RBAC, M1 & T1
+- HEDI - Frontend Layout, Katalog Guest, Dashboard Role, M2 & T2
+- NAFI - M3 Suppliers, T3 Restock, Dokumentasi (README & ERD), & Testing
+- FAREL - T4 Pengiriman Kurir, T5 Klaim Garansi DOA, & Laporan Query Builder
+note by han
 
 
 ## Daftar Isi
