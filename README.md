@@ -2,14 +2,13 @@
 
 **Toko online satwa eksotis & ikan predator, dari katalog sampai garansi DOA**
 
-ExoticVault itu aplikasi web buat toko satwa eksotis dan ikan predator
-Isinya mulai dari katalog leopard gecko, ball python, channa, peacock bass, enclosure, sampai pakan
-Karena barangnya kebanyakan makhluk hidup, alurnya bukan cuma pilih barang lalu bayar
-Ada cek kesiapan dan karantina, pengemasan khusus, kurir yang paham handling satwa, dan garansi kalau hewan mati saat tiba (DOA)
+# ANU IDK WHY CONTRIB YANG NONGOL CUMA HEDI AJA SMH. SEMUA KONTRIB KOK SESUAI PART MASING MASING
+HANA - Infrastruktur, RBAC, M1 & T1
+HEDI - Frontend Layout, Katalog Guest, Dashboard Role, M2 & T2
+NAFI - M3 Suppliers, T3 Restock, Dokumentasi (README & ERD), & Testing
+FAREL - T4 Pengiriman Kurir, T5 Klaim Garansi DOA, & Laporan Query Builder
+-han
 
-Semua peran, admin, customer, dan kurir, pakai satu aplikasi yang sama
-Admin ngurus data master dan transaksi, customer belanja dan klaim garansi, kurir nganter pesanan
-Hak akses tiap peran dijaga ketat, jadi bukan cuma menu yang disembunyiin
 
 ## Daftar Isi
 
@@ -32,7 +31,7 @@ Kalau ada yang mati di jalan, customer butuh prosedur klaim yang jelas
 ExoticVault ngerangkum semua itu jadi satu alur
 Pengunjung bisa lihat katalog dulu, customer bisa checkout beberapa barang sekaligus dan upload bukti transfer, admin bisa verifikasi pembayaran dan nyatet barang masuk, kurir bisa update status pengiriman, dan customer bisa ajukan klaim garansi kalau satwa sampai dalam kondisi nggak beres
 
-Fitur utamanya
+Fitur utama
 
 - Katalog publik berisi produk dan satwa, lengkap dengan kategori, harga, stok, dan status ketersediaan
 - Checkout multi-item dalam satu pesanan, plus upload bukti transfer
