@@ -1,58 +1,165 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ExoticVault
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Toko online satwa eksotis & ikan predator, dari katalog sampai garansi DOA**
 
-## About Laravel
+ExoticVault itu aplikasi web buat toko satwa eksotis dan ikan predator
+Isinya mulai dari katalog leopard gecko, ball python, channa, peacock bass, enclosure, sampai pakan
+Karena barangnya kebanyakan makhluk hidup, alurnya bukan cuma pilih barang lalu bayar
+Ada cek kesiapan dan karantina, pengemasan khusus, kurir yang paham handling satwa, dan garansi kalau hewan mati saat tiba (DOA)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Semua peran, admin, customer, dan kurir, pakai satu aplikasi yang sama
+Admin ngurus data master dan transaksi, customer belanja dan klaim garansi, kurir nganter pesanan
+Hak akses tiap peran dijaga ketat, jadi bukan cuma menu yang disembunyiin
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Daftar Isi
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. [Apa Itu ExoticVault](#1-apa-itu-exoticvault)
+2. [Peran Pengguna](#2-peran-pengguna)
+3. [Alur Bisnis](#3-alur-bisnis)
+4. [Teknologi](#4-teknologi)
+5. [Modul Aplikasi](#5-modul-aplikasi)
+6. [Instalasi dengan Docker](#6-instalasi-dengan-docker)
+7. [Instalasi Tanpa Docker](#7-instalasi-tanpa-docker)
+8. [Akun Seeder](#8-akun-seeder)
 
-## Learning Laravel
+## 1. Apa Itu ExoticVault
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Toko satwa eksotis punya masalah yang nggak dialami toko biasa
+Stoknya hidup, jadi harus dicek kesehatannya dan kadang dikarantina dulu
+Pengirimannya butuh perlakuan khusus, reptil dikemas pakai *heat pack*, ikan predator dikirim pakai oksigen
+Kalau ada yang mati di jalan, customer butuh prosedur klaim yang jelas
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+ExoticVault ngerangkum semua itu jadi satu alur
+Pengunjung bisa lihat katalog dulu, customer bisa checkout beberapa barang sekaligus dan upload bukti transfer, admin bisa verifikasi pembayaran dan nyatet barang masuk, kurir bisa update status pengiriman, dan customer bisa ajukan klaim garansi kalau satwa sampai dalam kondisi nggak beres
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Fitur utamanya
 
-## Agentic Development
+- Katalog publik berisi produk dan satwa, lengkap dengan kategori, harga, stok, dan status ketersediaan
+- Checkout multi-item dalam satu pesanan, plus upload bukti transfer
+- Verifikasi pembayaran oleh admin, dengan pengembalian stok otomatis kalau pesanan ditolak
+- Pencatatan restock dari breeder atau supplier, stok produk otomatis bertambah
+- Penugasan kurir dan update status pengiriman
+- Klaim garansi DOA atau kerusakan, lalu diselesaikan admin
+- Laporan rekap penjualan, pengiriman, dan belanja restock
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 2. Peran Pengguna
+
+| Peran | Bisa ngapain |
+| --- | --- |
+| Guest | Lihat katalog publik, cari dan filter kategori, buka detail produk, baca kebijakan toko, lalu daftar akun |
+| Admin / Store Keeper | Kelola data master, verifikasi pembayaran, catat restock, tugasin kurir, dan selesaiin klaim garansi |
+| Customer | Checkout beberapa item sekaligus, upload bukti transfer, lacak pengiriman, dan ajukan klaim DOA |
+| Courier / Kurir | Lihat tugas antar miliknya, baca catatan penanganan satwa, dan update status pengiriman |
+
+## 3. Alur Bisnis
+
+1. **Guest** buka katalog publik, cari atau filter kategori, lalu daftar akun sebagai customer
+2. **Customer** checkout beberapa item sekaligus, isi alamat kirim dan nomor telepon, lalu upload bukti transfer
+   Stok produk langsung berkurang buat nahan barang
+3. **Admin** cek bukti bayar dan kesiapan satwa, lalu pilih **Approve** atau **Reject**
+   Kalau ditolak, stok dikembalikan
+4. Kalau stok menipis, **Admin** nyatet barang masuk dari breeder atau supplier
+   Stok produk otomatis nambah, dan status barang habis berubah jadi tersedia
+5. Pesanan yang udah disetujui dikemas sesuai jenis barang, kantong oksigen buat ikan, *heat pack* buat reptil, lalu ditugasin ke **Kurir**
+6. **Kurir** lihat daftar tugas antar miliknya dan ngubah status pengiriman dari diambil, dalam perjalanan, lalu diterima
+7. Kalau satwa mati atau rusak saat tiba (DOA), **Customer** ajukan klaim pakai bukti foto atau video unboxing, lalu **Admin** mutusin hasil klaimnya
+
+## 4. Teknologi
+
+| Bagian | Teknologi |
+| --- | --- |
+| Framework | Laravel 13.x (PHP >= 8.3) |
+| Database | PostgreSQL 16 |
+| Tampilan | Blade + Tailwind CSS |
+| Web server | NGINX (di dalam Docker) |
+| Container | Docker + Docker Compose |
+| Testing | PHPUnit 12 |
+| Version control | Git & GitHub |
+
+## 5. Modul Aplikasi
+
+| Kode | Modul | Fungsi |
+| --- | --- | --- |
+| M1 | Products | Katalog satwa dan perlengkapan, lengkap dengan harga, stok, status, dan foto |
+| M2 | Categories | Pengelompokan produk dan penanda perlunya pengiriman khusus |
+| M3 | Suppliers | Data breeder atau supplier, kontak, kota, dan spesialisasi |
+| T1 | Order Checkout | Checkout multi-item, data pesanan, dan pengurangan stok otomatis |
+| T2 | Order Verification | Verifikasi pembayaran oleh admin, stok dikembalikan kalau ditolak |
+| T3 | Supplier Restock | Pencatatan barang masuk dan penambahan stok produk otomatis |
+| T4 | Courier Dispatch | Penugasan kurir, catatan handling, dan update status pengiriman |
+| T5 | Warranty Claims | Klaim DOA atau kerusakan dari customer dan penyelesaian oleh admin |
+| Report | Query Builder Recap | Rekap penjualan, pengiriman, dan belanja restock dengan filter tanggal |
+
+## 6. Instalasi dengan Docker
+
+Prasyarat: Docker Desktop / Docker Engine dan Docker Compose
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repository & pilih branch develop
+git clone https://github.com/han7548/exoticvault-uas.git
+cd exoticvault-uas
+git checkout develop
 
-php artisan boost:install
+# 2. File environment
+cp .env.example .env
+
+# 3. Build & nyalakan container
+docker compose up -d --build
+
+# 4. Dependency, application key, dan database
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate:fresh --seed
+docker compose exec app php artisan storage:link
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Aplikasi jalan di **http://localhost:8080**
 
-## Contributing
+> Kalau port `5433` udah dipakai PostgreSQL lain di laptop, mapping port di `compose.yaml` bisa diganti, misalnya jadi `5544:5432`, dan `DB_PORT` di `.env` disesuaikan
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 7. Instalasi Tanpa Docker
 
-## Code of Conduct
+Prasyarat: PHP >= 8.3 dengan ekstensi `pdo_pgsql`, `mbstring`, `gd`, `zip`, Composer, Node.js >= 18, dan PostgreSQL 16
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+# 1. Clone repository
+git clone https://github.com/han7548/exoticvault-uas.git
+cd exoticvault-uas
+git checkout develop
 
-## Security Vulnerabilities
+# 2. Dependency PHP & environment
+composer install
+cp .env.example .env
+php artisan key:generate
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 3. Konfigurasi database di .env
+# DB_CONNECTION=pgsql
+# DB_HOST=127.0.0.1
+# DB_PORT=5432
+# DB_DATABASE=exoticvault
+# DB_USERNAME=postgres
+# DB_PASSWORD=secret
 
-## License
+# 4. Migrasi & seed
+php artisan migrate:fresh --seed
+php artisan storage:link
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# 5. Build aset frontend
+npm install
+npm run build
+
+# 6. Server lokal
+php artisan serve
+```
+
+Alamat aplikasi: **http://127.0.0.1:8000**
+
+## 8. Akun Seeder
+
+Semua akun pakai password `password`
+
+| Peran | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@exoticvault.test` | `password` |
+| Customer | `customer@exoticvault.test` | `password` |
+| Courier | `kurir@exoticvault.test` | `password` |
